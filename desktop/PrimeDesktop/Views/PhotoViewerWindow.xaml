@@ -6,7 +6,7 @@
         Title="Просмотр медиа - Прайм"
         Icon="../Assets/prime.ico"
         Height="760" Width="1060"
-        MinHeight="480" MinWidth="640"
+        MinHeight="420" MinWidth="360"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -55,9 +55,9 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <!-- Translucent Grey Backdrop -->
+    <!-- Transparent Backdrop with subtle dark-grey dimming (~35%) -->
     <Border x:Name="PART_Backdrop"
-            Background="#B0383838"
+            Background="#59141820"
             MouseLeftButtonDown="Backdrop_MouseLeftButtonDown">
         <Border.ContextMenu>
             <ContextMenu Style="{StaticResource ModernContextMenu}">
@@ -87,17 +87,17 @@
                 </StackPanel>
 
                 <!-- Right: Window Caption Buttons (Minimize, Maximize, Close) -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource CaptionButtonStyle}" ToolTip="Свернуть" Click="BtnMinimize_Click" Width="34" Height="34">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Style="{StaticResource CaptionButtonStyle}" ToolTip="Свернуть" Click="BtnMinimize_Click" Width="34" Height="26">
                         <Path Width="10" Height="1" Stretch="None" Stroke="White" StrokeThickness="1" SnapsToDevicePixels="True" Data="M 0,0.5 H 10"/>
                     </Button>
-                    <Button x:Name="BtnMaximize" Style="{StaticResource CaptionButtonStyle}" ToolTip="Развернуть" Click="BtnMaximize_Click" Width="34" Height="34">
+                    <Button x:Name="BtnMaximize" Style="{StaticResource CaptionButtonStyle}" ToolTip="Развернуть" Click="BtnMaximize_Click" Width="34" Height="26">
                         <Grid>
                             <Path x:Name="IconMaximize" Width="10" Height="10" Stretch="None" Stroke="White" StrokeThickness="1" SnapsToDevicePixels="True" Data="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z"/>
                             <Path x:Name="IconRestore" Width="10" Height="10" Stretch="None" Stroke="White" StrokeThickness="1" SnapsToDevicePixels="True" Data="M 2.5,0.5 H 9.5 V 7.5 H 7.5 M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z" Visibility="Collapsed"/>
                         </Grid>
                     </Button>
-                    <Button Style="{StaticResource CloseCaptionButtonStyle}" ToolTip="Закрыть (Esc)" Click="BtnClose_Click" Width="34" Height="34">
+                    <Button Style="{StaticResource CloseCaptionButtonStyle}" ToolTip="Закрыть (Esc)" Click="BtnClose_Click" Width="34" Height="26">
                         <Path Width="10" Height="10" Stretch="None" Stroke="White" StrokeThickness="1" SnapsToDevicePixels="True" Data="M 0,0 L 10,10 M 10,0 L 0,10"/>
                     </Button>
                 </StackPanel>

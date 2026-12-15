@@ -57,13 +57,12 @@ public static class PrimeAnimationService
             rootElement.RenderTransform = group;
         }
 
-        // On window loaded, apply DWM frame and play Windows Fluent entrance animation
+        // On window loaded, apply DWM frame and native Windows window animations
         window.Loaded += (s, e) =>
         {
             ThemeManager.ApplyWindowDwm(window);
             WindowUtils.EnableNativeWindowAnimations(window);
             WindowUtils.EnableWindowMinMaxHook(window);
-            PlayWindowEntrance(rootElement, scaleTransform, translateTransform, isDialog);
         };
 
 

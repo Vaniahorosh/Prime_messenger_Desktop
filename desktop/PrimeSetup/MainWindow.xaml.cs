@@ -8,11 +8,13 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using System.Runtime.InteropServices;
 
 namespace PrimeSetup
 {
@@ -54,9 +56,27 @@ namespace PrimeSetup
             set => _targetDir = value;
         }
 
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
         public MainWindow()
         {
             InitializeComponent();
+            SourceInitialized += (_, _) =>
+            {
+                try
+                {
+                    var hwnd = new WindowInteropHelper(this).Handle;
+                    if (hwnd != IntPtr.Zero)
+                    {
+                        int dark = 1;
+                        DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+                        int round = 2;
+                        DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));
+                    }
+                }
+                catch { }
+            };
 
             string[] args = Environment.GetCommandLineArgs();
             _isUninstallMode = args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase) ||

@@ -84,11 +84,13 @@ public static class WindowUtils
             if (handle == IntPtr.Zero) return;
 
             int style = GetWindowLong(handle, GWL_STYLE);
-            style |= WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
-            SetWindowLong(handle, GWL_STYLE, style);
-
-            SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+            int needed = WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+            if ((style & needed) != needed)
+            {
+                SetWindowLong(handle, GWL_STYLE, style | needed);
+                SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+            }
         }
         catch { }
     }

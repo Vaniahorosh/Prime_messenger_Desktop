@@ -18,7 +18,7 @@
 
 Самый быстрый и удобный способ узнать о возможностях ПК-версии, посмотреть интерфейс и скачать нужный файл — **[открыть официальный сайт Prime Messenger (раздел для ПК)](https://vaniahorosh.github.io/Prime_messenger/?platform=desktop)**:
 
-1. Откройте **[сайт Prime Desktop](https://vaniahorosh.github.io/Prime_messenger/?platform=desktop)** — версия `v0.4-desk` и ссылки загрузки подставляются автоматически.
+1. Откройте **[сайт Prime Desktop](https://vaniahorosh.github.io/Prime_messenger/?platform=desktop)** — версия `v0.4.1-desk` (`0.4 Patch 1`) и ссылки загрузки подставляются автоматически.
 2. Нажмите **«Скачать установщик»** (`PrimeSetup.exe` — сам создаст ярлыки на Рабочем столе и в меню «Пуск») или выберите **«Портативная версия»** (`PrimeDesktop.exe` — работает из любой папки без установки).
 3. Если нужен клиент для телефона — переключитесь на вкладку **Android** прямо в шапке сайта.
 

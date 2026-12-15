@@ -13,7 +13,7 @@
 
         Title="{Binding WindowTitle}" Icon="Assets/prime.ico" Height="720" Width="1100"
 
-        MinHeight="400" MinWidth="440"
+        MinHeight="400" MinWidth="360"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
 
         WindowStartupLocation="CenterScreen"
@@ -277,7 +277,10 @@
 
             <!-- Column 0: Left Sidebar -->
 
-            <Border Grid.Column="0" ClipToBounds="True" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <Border x:Name="SidebarBorder" Grid.Column="0" ClipToBounds="True" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="SidebarSlide" X="0"/>
+                </Border.RenderTransform>
 
                 <Grid>
 
@@ -530,24 +533,8 @@
                                                       Command="{Binding PlacementTarget.Tag.ToggleArchiveChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       Visibility="{Binding PlacementTarget.DataContext.IsArchived, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
-                                            <Separator Background="#223145" Margin="4,3"/>
-                                            <MenuItem Header="Закрепить чат"
-                                                  Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                                  Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource InverseBoolToVis}}"/>
-                                        <MenuItem Header="Открепить чат"
-                                                  Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                                  Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource BoolToVis}}"/>
-                                        <MenuItem Header="В архив"
-                                                  Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding ToggleArchiveChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                                  Visibility="{Binding SelectedChat.IsArchived, Converter={StaticResource InverseBoolToVis}}"/>
-                                        <MenuItem Header="Вернуть из архива"
-                                                  Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding ToggleArchiveChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                                  Visibility="{Binding SelectedChat.IsArchived, Converter={StaticResource BoolToVis}}"/>
-                                        <MenuItem Header="Отключить уведомления"
+                                            <Separator Background="{DynamicResource BorderBrush}" Margin="4,3"/>
+                                            <MenuItem Header="Отключить уведомления"
                                                       Style="{StaticResource ModernMenuItem}"
                                                       Command="{Binding PlacementTarget.Tag.ToggleMuteChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -721,6 +708,49 @@
                         </Grid>
                     </Border>
 
+                    <!-- Update Available Card (Shown ONLY at the bottom of the chat list when an update exists) -->
+                    <Border Grid.Row="1" VerticalAlignment="Bottom" Margin="10,0,10,10" Panel.ZIndex="16"
+                            Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1"
+                            CornerRadius="18" Padding="12,10"
+                            Visibility="{Binding IsUpdateBannerVisible, Converter={StaticResource BoolToVis}}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.35" Color="#000000"/>
+                        </Border.Effect>
+                        <StackPanel>
+                            <DockPanel LastChildFill="False" Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                    <Border Width="28" Height="28" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,8,0">
+                                        <iconPacks:PackIconLucide Kind="Download" Width="14" Height="14" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Доступно обновление" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="{Binding AvailableUpdateVersion}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button DockPanel.Dock="Right" Command="{Binding DismissUpdateBannerCommand}" Style="{StaticResource ModernButton}"
+                                        Width="24" Height="24" Padding="0" VerticalAlignment="Top" ToolTip="Скрыть">
+                                    <iconPacks:PackIconLucide Kind="X" Width="11" Height="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Button>
+                            </DockPanel>
+
+                            <StackPanel Visibility="{Binding IsUpdatingApp, Converter={StaticResource BoolToVis}}" Margin="0,2,0,2">
+                                <DockPanel LastChildFill="False" Margin="0,0,0,4">
+                                    <TextBlock Text="Загрузка обновления..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" DockPanel.Dock="Left"/>
+                                    <TextBlock Text="{Binding UpdateDownloadPercentText}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" DockPanel.Dock="Right"/>
+                                </DockPanel>
+                                <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding UpdateDownloadProgress, Mode=OneWay}"
+                                             Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" BorderThickness="0"
+                                             Margin="0,0,0,8"/>
+                                <Button Command="{Binding CancelUpdateCommand}" Style="{StaticResource ModernButton}"
+                                        Content="Остановить" Padding="12,5" FontSize="11.5" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+
+                            <Button Command="{Binding InstallUpdateCommand}" Style="{StaticResource AccentButton}"
+                                    Content="Обновить сейчас" Padding="12,6" FontSize="11.5" HorizontalAlignment="Stretch"
+                                    Visibility="{Binding IsUpdatingApp, Converter={StaticResource InverseBoolToVis}}"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Status Bar -->
                     <Border Grid.Row="2" Background="{DynamicResource HeaderBrush}" Padding="12,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                             Visibility="{Binding IsSidebarRailMode, Converter={StaticResource InverseBoolToVis}}">
@@ -746,7 +776,10 @@
 
             <!-- Column 2: Chat View -->
 
-            <Grid Grid.Column="2" Background="{DynamicResource BackgroundBrush}">
+            <Grid x:Name="ChatViewGrid" Grid.Column="2" Background="{DynamicResource BackgroundBrush}">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="ChatViewSlide" X="0"/>
+                </Grid.RenderTransform>
 
                 <!-- Active Chat Content -->
 
@@ -775,14 +808,21 @@
                                     ToolTip="Поиск в чате (Ctrl+F)" Width="36" Height="34" Padding="0" Margin="0,0,6,0">
                                 <iconPacks:PackIconLucide Kind="Search" Foreground="{StaticResource TextMutedBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
+                            <!-- For regular chats: Mute button; for Notes: Quick Key Moments / Bookmarks button -->
                             <Button Style="{StaticResource ModernButton}" Command="{Binding ToggleMuteChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                    ToolTip="Включить / отключить уведомления" Width="36" Height="34" Padding="0" Margin="0,0,6,0">
+                                    ToolTip="Включить / отключить уведомления" Width="36" Height="34" Padding="0" Margin="0,0,6,0"
+                                    Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}">
                                 <Grid>
                                     <iconPacks:PackIconLucide Kind="Bell" Foreground="{StaticResource TextMutedBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           Visibility="{Binding SelectedChat.IsMuted, Converter={StaticResource InverseBoolToVis}}"/>
                                     <iconPacks:PackIconLucide Kind="BellOff" Foreground="#FF6B6B" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           Visibility="{Binding SelectedChat.IsMuted, Converter={StaticResource BoolToVis}}"/>
                                 </Grid>
+                            </Button>
+                            <Button Style="{StaticResource ModernButton}" Command="{Binding OpenKeyMomentsCommand}"
+                                    ToolTip="Ключевые моменты и закладки" Width="36" Height="34" Padding="0" Margin="0,0,6,0"
+                                    Visibility="{Binding SelectedChat.IsNotesChat, Converter={StaticResource BoolToVis}}">
+                                <iconPacks:PackIconLucide Kind="Bookmark" Foreground="{DynamicResource AccentBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Button>
                             <Button Style="{StaticResource ModernButton}" Command="{Binding ToggleMediaDrawerCommand}" ToolTip="Профиль и медиа" Width="36" Height="34" Padding="0" Margin="0,0,6,0">
                                 <iconPacks:PackIconLucide Kind="Info" Foreground="{StaticResource TextMutedBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -794,6 +834,9 @@
                                         <MenuItem Header="Поиск по чату"
                                                   Style="{StaticResource ModernMenuItem}"
                                                   Command="{Binding ToggleChatSearchCommand}"/>
+                                        <MenuItem Header="Ключевые моменты"
+                                                  Style="{StaticResource ModernMenuItem}"
+                                                  Command="{Binding OpenKeyMomentsCommand}"/>
                                         <MenuItem Header="Закрепить чат"
                                                   Style="{StaticResource ModernMenuItem}"
                                                   Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
@@ -802,10 +845,12 @@
                                                   Style="{StaticResource ModernMenuItem}"
                                                   Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
                                                   Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource BoolToVis}}"/>
-                                        <Separator Background="#223145" Margin="4,3"/>
+                                        <Separator Background="{DynamicResource BorderBrush}" Margin="4,3"
+                                                   Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}"/>
                                         <MenuItem Header="Удалить чат"
                                                   Style="{StaticResource DangerMenuItem}"
-                                                  Command="{Binding DeleteSelectedChatCommand}"/>
+                                                  Command="{Binding DeleteSelectedChatCommand}"
+                                                  Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}"/>
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>
@@ -841,7 +886,8 @@
 
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding SelectedChat.DisplayName}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="Bold" FontSize="14"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}">
                                             <Ellipse Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"
                                                      Fill="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}"
                                                      Visibility="{Binding SelectedChat.IsOnlineIndicatorVisible, Converter={StaticResource BoolToVis}}"/>
@@ -955,32 +1001,58 @@
                        Visibility="{Binding Settings.HasWallpaper, Converter={StaticResource BoolToVis}}"
                        IsHitTestVisible="False"/>
 
-                <!-- Messages Scroll Area with Hardware-Accelerated Virtualization (Spans entire height under islands) -->
-                <ScrollViewer Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="1" x:Name="MessagesScrollViewer" VerticalScrollBarVisibility="Auto"
-                              Padding="16,0,16,0"
-                              AllowDrop="True" Drop="ChatArea_Drop" DragOver="ChatArea_DragOver" DragLeave="ChatArea_DragLeave"
-                              CanContentScroll="True"
-                              VirtualizingPanel.IsVirtualizing="True"
-                              VirtualizingPanel.VirtualizationMode="Recycling"
-                              VirtualizingPanel.ScrollUnit="Pixel"
-                              VirtualizingPanel.CacheLength="2,2"
-                              VirtualizingPanel.CacheLengthUnit="Page">
-                    <ItemsControl x:Name="MessagesItemsControl" ItemsSource="{Binding SelectedChat.Messages}"
-                                  VirtualizingPanel.IsVirtualizing="True"
-                                  VirtualizingPanel.VirtualizationMode="Recycling"
-                                  VirtualizingPanel.ScrollUnit="Pixel"
-                                  VirtualizingPanel.CacheLength="2,2"
-                                  VirtualizingPanel.CacheLengthUnit="Page">
-                        <ItemsControl.RenderTransform>
-                            <TranslateTransform x:Name="MessagesHostTranslate" Y="0"/>
-                        </ItemsControl.RenderTransform>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <VirtualizingStackPanel Margin="0"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+                <!-- Messages ListBox with Real Hardware-Accelerated Virtualization (Spans entire height under islands) -->
+                <ListBox Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="1" x:Name="MessagesItemsControl"
+                         ItemsSource="{Binding SelectedChat.Messages}"
+                         Background="Transparent" BorderThickness="0" Padding="16,0,16,0"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.CanContentScroll="True"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         VirtualizingPanel.ScrollUnit="Pixel"
+                         VirtualizingPanel.CacheLength="2,2"
+                         VirtualizingPanel.CacheLengthUnit="Page"
+                         AllowDrop="True" Drop="ChatArea_Drop" DragOver="ChatArea_DragOver" DragLeave="ChatArea_DragLeave">
+                    <ListBox.Template>
+                        <ControlTemplate TargetType="ListBox">
+                            <ScrollViewer Focusable="False"
+                                          Padding="{TemplateBinding Padding}"
+                                          VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                          HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                          CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
+                                <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ListBox.Template>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <ContentPresenter/>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.RenderTransform>
+                        <TranslateTransform x:Name="MessagesHostTranslate" Y="0"/>
+                    </ListBox.RenderTransform>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Margin="0"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
 
-                        <ItemsControl.ItemTemplate>
+                    <ListBox.ItemTemplate>
 
                             <DataTemplate>
 
@@ -1101,38 +1173,66 @@
 
 
                                                 <!-- Actions -->
-                                                <MenuItem Header="↩️ Ответить"
+                                                <MenuItem Header="Ответить"
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.ReplyToMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                <MenuItem Header="📌 Закрепить"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="CornerUpLeft" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem Header="Закрепить"
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.PinMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="Pin" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                                 <MenuItem Header="Копировать"
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.CopyMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="Copy" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                                 <MenuItem Header="Сохранить как..."
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.SaveAttachmentCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          Visibility="{Binding PlacementTarget.DataContext.HasAttachment, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
-                                                <MenuItem Header="↗️ Переслать"
+                                                          Visibility="{Binding PlacementTarget.DataContext.HasAttachment, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="Download" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem Header="Переслать"
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.ForwardMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="Forward" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                                 <MenuItem Header="Редактировать"
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.EditMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          Visibility="{Binding PlacementTarget.DataContext.IsFromMe, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
-                                                <Separator Background="#223145" Margin="4,3"/>
+                                                          Visibility="{Binding PlacementTarget.DataContext.IsFromMe, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="Pencil" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <Separator Background="{DynamicResource BorderBrush}" Margin="4,3"/>
                                                 <MenuItem Header="Удалить"
                                                           Style="{StaticResource DangerMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.DeleteMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          Visibility="{Binding PlacementTarget.DataContext.IsFromMe, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
+                                                          Visibility="{Binding PlacementTarget.DataContext.IsFromMe, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}">
+                                                    <MenuItem.Icon>
+                                                        <iconPacks:PackIconLucide Kind="Trash2" Width="13" Height="13"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
                                             </ContextMenu>
                                         </Border.ContextMenu>
 
@@ -1275,7 +1375,7 @@
                                                                       Command="{Binding DataContext.OpenPhotoViewerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                       CommandParameter="{Binding FilePath}"/>
                                                     </Border.InputBindings>
-                                                    <Image Source="{Binding FilePath, Converter={StaticResource NonLockingImgConverter}}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    <Image conv:AsyncImage.SourcePath="{Binding FilePath}" conv:AsyncImage.DecodeWidth="520" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                 </Border>
 
                                                 <!-- Photo Transfer Progress Overlay -->
@@ -1331,7 +1431,7 @@
                                                                                       CommandParameter="{Binding}"/>
                                                                     </Border.InputBindings>
                                                                 <Grid>
-                                                                        <Image Source="{Binding FilePath, Converter={StaticResource NonLockingImgConverter}}"
+                                                                        <Image conv:AsyncImage.SourcePath="{Binding FilePath}" conv:AsyncImage.DecodeWidth="400"
                                                                                Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
 
                                                                         <!-- Video Play Badge -->
@@ -1569,11 +1669,9 @@
 
                             </DataTemplate>
 
-                        </ItemsControl.ItemTemplate>
+                        </ListBox.ItemTemplate>
 
-                    </ItemsControl>
-
-                </ScrollViewer>
+                    </ListBox>
 
                 <!-- Drag-and-Drop Frosted Overlay -->
                 <Border x:Name="ChatDropOverlay" Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="20"
@@ -2064,13 +2162,13 @@
 
             <!-- Column 4: Profile & Info Drawer (PersonInformationActivity.kt layout) -->
 
-            <Border Grid.Column="4" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0"
+            <Border x:Name="DrawerBorder" Grid.Column="4" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0"
                     SizeChanged="ProfileDrawer_SizeChanged"
                     Visibility="{Binding IsMediaDrawerOpen, Converter={StaticResource BoolToVis}}">
 
                 <Border.RenderTransform>
 
-                    <TranslateTransform X="0"/>
+                    <TranslateTransform x:Name="DrawerSlide" X="0"/>
 
                 </Border.RenderTransform>
 
@@ -2150,8 +2248,9 @@
                                                    FontSize="20" FontWeight="Bold"
                                                    HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
 
-                                        <!-- Centered Status + Platform Badge -->
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,14">
+                                        <!-- Centered Status + Platform Badge (hidden for local Notes) -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,14"
+                                                    Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}">
                                             <Ellipse Width="8" Height="8" Fill="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                             <controls:AnimatedTextTransitionControl Text="{Binding SelectedChat.StatusText}"
                                                     Foreground="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}"
@@ -2168,32 +2267,54 @@
                                         </StackPanel>
 
                                         <!-- Centered Horizontal 4-Button Action Row (matching mobile) -->
-                                        <UniformGrid Rows="1" Columns="4" Margin="0,0,0,4">
-                                            <StackPanel HorizontalAlignment="Center">
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
                                                 <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding ToggleMediaDrawerCommand}" ToolTip="Назад">
                                                     <iconPacks:PackIconLucide Kind="ArrowLeft" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
                                                 </Button>
                                                 <TextBlock Text="Назад" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                             </StackPanel>
-                                            <StackPanel HorizontalAlignment="Center">
-                                                <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding OpenPhotoViewerCommand}" CommandParameter="{Binding SelectedChat.CurrentAvatarDisplayPath}" ToolTip="Просмотр фото">
-                                                    <iconPacks:PackIconLucide Kind="Image" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
-                                                </Button>
-                                                <TextBlock Text="Фото" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                            </StackPanel>
-                                            <StackPanel HorizontalAlignment="Center">
+                                            <Grid Grid.Column="1">
+                                                <StackPanel HorizontalAlignment="Center" Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}">
+                                                    <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding OpenPhotoViewerCommand}" CommandParameter="{Binding SelectedChat.CurrentAvatarDisplayPath}" ToolTip="Просмотр фото">
+                                                        <iconPacks:PackIconLucide Kind="Image" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
+                                                    </Button>
+                                                    <TextBlock Text="Фото" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel HorizontalAlignment="Center" Visibility="{Binding SelectedChat.IsNotesChat, Converter={StaticResource BoolToVis}}">
+                                                    <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding OpenKeyMomentsCommand}" ToolTip="Ключевые моменты и закладки">
+                                                        <iconPacks:PackIconLucide Kind="Bookmark" Foreground="{DynamicResource AccentBrush}" Width="18" Height="18"/>
+                                                    </Button>
+                                                    <TextBlock Text="Закладки" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Center">
                                                 <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding ToggleReadingModeCommand}" ToolTip="{Binding ReadingModeToolTip}">
                                                     <iconPacks:PackIconLucide Kind="{Binding ReadingModeLucideKind}" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
                                                 </Button>
                                                 <controls:AnimatedTextTransitionControl Text="{Binding ReadingModeButtonText}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                             </StackPanel>
-                                            <StackPanel HorizontalAlignment="Center">
-                                                <Button Style="{StaticResource AndroidProfileDangerActionButton}" Command="{Binding DeleteSelectedChatCommand}" ToolTip="Удалить чат">
-                                                    <iconPacks:PackIconLucide Kind="Trash2" Foreground="#EF4444" Width="18" Height="18"/>
-                                                </Button>
-                                                <TextBlock Text="Удалить" Foreground="#EF4444" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                            </StackPanel>
-                                        </UniformGrid>
+                                            <Grid Grid.Column="3">
+                                                <StackPanel HorizontalAlignment="Center" Visibility="{Binding SelectedChat.IsNotNotesChat, Converter={StaticResource BoolToVis}}">
+                                                    <Button Style="{StaticResource AndroidProfileDangerActionButton}" Command="{Binding DeleteSelectedChatCommand}" ToolTip="Удалить чат">
+                                                        <iconPacks:PackIconLucide Kind="Trash2" Foreground="#EF4444" Width="18" Height="18"/>
+                                                    </Button>
+                                                    <TextBlock Text="Удалить" Foreground="#EF4444" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel HorizontalAlignment="Center" Visibility="{Binding SelectedChat.IsNotesChat, Converter={StaticResource BoolToVis}}">
+                                                    <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding ToggleChatSearchCommand}" ToolTip="Поиск по заметкам">
+                                                        <iconPacks:PackIconLucide Kind="Search" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
+                                                    </Button>
+                                                    <TextBlock Text="Поиск" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 
@@ -2274,7 +2395,7 @@
                                     </DockPanel>
                                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="25,0,0,8"
                                             Visibility="{Binding SelectedChat.HasBio, Converter={StaticResource BoolToVis}}"/>
-                                    <DockPanel Margin="0,0,0,8" Cursor="Hand" ToolTip="Нажмите, чтобы скопировать имя пользователя">
+                                    <DockPanel Cursor="Hand" ToolTip="Нажмите, чтобы скопировать имя пользователя">
                                         <DockPanel.InputBindings>
                                             <MouseBinding Gesture="LeftClick" Command="{Binding CopyChatInfoCommand}" CommandParameter="{Binding SelectedChat}"/>
                                         </DockPanel.InputBindings>
@@ -2283,15 +2404,6 @@
                                         <StackPanel>
                                             <TextBlock Text="{Binding SelectedChat.Username, StringFormat='@{0}'}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13" FontWeight="SemiBold"/>
                                             <TextBlock Text="Имя пользователя" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="25,0,0,8"/>
-                                    <DockPanel>
-                                        <iconPacks:PackIconLucide DockPanel.Dock="Left" Kind="{Binding SelectedChat.PlatformBadgeKind}" Width="15" Height="15"
-                                                                  Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding SelectedChat.PlatformDisplayName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" FontWeight="Medium"/>
-                                            <TextBlock Text="{Binding SelectedChat.PeerId, StringFormat='ID: {0}'}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
@@ -3282,6 +3394,76 @@
 
                     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
                         <Button Content="Отмена" Style="{StaticResource ModernButton}" Command="{Binding CloseForwardDialogCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================== -->
+        <!-- KEY MOMENTS MODAL OVERLAY                      -->
+        <!-- ============================================== -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" Background="#A005070D"
+              Visibility="{Binding IsKeyMomentsOpen, Converter={StaticResource BoolToVis}}"
+              Panel.ZIndex="94">
+            <Border Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="24"
+                    MaxWidth="480" MaxHeight="560" Margin="16"
+                    VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                    Padding="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
+                        <TextBlock Text="Ключевые моменты" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                        <Button Content="✕" Style="{StaticResource ModernButton}" Command="{Binding CloseKeyMomentsCommand}" DockPanel.Dock="Right" Width="30" Height="30" Padding="0"/>
+                    </DockPanel>
+
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+                        <WrapPanel.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource ModernButton}">
+                                <Setter Property="Padding" Value="12,5"/>
+                                <Setter Property="Margin" Value="0,0,6,6"/>
+                                <Setter Property="FontSize" Value="12"/>
+                            </Style>
+                        </WrapPanel.Resources>
+                        <Button Content="Все" Command="{Binding SetKeyMomentsFilterCommand}" CommandParameter="all"/>
+                        <Button Content="Закрепы" Command="{Binding SetKeyMomentsFilterCommand}" CommandParameter="pinned"/>
+                        <Button Content="Ссылки" Command="{Binding SetKeyMomentsFilterCommand}" CommandParameter="links"/>
+                        <Button Content="Медиа" Command="{Binding SetKeyMomentsFilterCommand}" CommandParameter="media"/>
+                        <Button Content="Реакции" Command="{Binding SetKeyMomentsFilterCommand}" CommandParameter="reactions"/>
+                    </WrapPanel>
+
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding KeyMomentsItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.JumpToKeyMomentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource ModernButton}"
+                                            HorizontalContentAlignment="Stretch"
+                                            Padding="12,9" Margin="0,0,0,6">
+                                        <DockPanel LastChildFill="False">
+                                            <StackPanel DockPanel.Dock="Left" MaxWidth="360">
+                                                <TextBlock Text="{Binding Sender}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                                <TextBlock Text="{Binding Text}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding FormattedTime}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button Content="Закрыть" Style="{StaticResource ModernButton}" Command="{Binding CloseKeyMomentsCommand}" Padding="16,7"/>
                     </StackPanel>
                 </Grid>
             </Border>

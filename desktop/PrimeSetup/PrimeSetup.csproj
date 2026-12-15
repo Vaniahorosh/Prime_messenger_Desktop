@@ -9,10 +9,10 @@
     <ApplicationTitle>Установка Prime Desktop</ApplicationTitle>
     <AssemblyName>PrimeSetup</AssemblyName>
     <RootNamespace>PrimeSetup</RootNamespace>
-    <Version>0.4.0-desk</Version>
-    <AssemblyVersion>0.4.0.0</AssemblyVersion>
-    <FileVersion>0.4.0.0</FileVersion>
-    <InformationalVersion>0.4 Desk</InformationalVersion>
+    <Version>0.4.1-desk</Version>
+    <AssemblyVersion>0.4.1.0</AssemblyVersion>
+    <FileVersion>0.4.1.0</FileVersion>
+    <InformationalVersion>0.4 Patch 1</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\prime.ico</ApplicationIcon>

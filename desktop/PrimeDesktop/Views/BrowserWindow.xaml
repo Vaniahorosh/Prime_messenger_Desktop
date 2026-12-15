@@ -7,7 +7,7 @@
         xmlns:conv="clr-namespace:PrimeDesktop.Converters"
         mc:Ignorable="d"
         Title="Браузер Prime" Icon="../Assets/prime.ico" Height="740" Width="1100"
-        MinHeight="450" MinWidth="600"
+        MinHeight="420" MinWidth="380"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" AllowsTransparency="False"
         Background="{DynamicResource BackgroundBrush}"
@@ -476,7 +476,7 @@
 
                 <!-- Tabs Address Bar Host (Host for address bar when in tab row) -->
                 <Border x:Name="TabsAddressBarHost" DockPanel.Dock="Right" VerticalAlignment="Center"
-                        MaxWidth="420" MinWidth="180" Margin="4,3,4,3" Visibility="Collapsed"/>
+                        MaxWidth="420" MinWidth="0" Margin="4,3,4,3" Visibility="Collapsed"/>
 
                 <!-- Scrollable Tabs List with (+) button immediately adjacent -->
                 <ScrollViewer x:Name="TabsScrollViewer"

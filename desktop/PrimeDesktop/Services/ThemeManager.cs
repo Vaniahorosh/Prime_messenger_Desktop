@@ -340,11 +340,14 @@ public static class ThemeManager
         if (hwnd == IntPtr.Zero) return;
         try
         {
+            bool isDark = ResolveEffectiveDark(_currentMode);
+
             // Dark mode (DWMWA_USE_IMMERSIVE_DARK_MODE = 20)
-            int darkMode = 1;
+            int darkMode = isDark ? 1 : 0;
             DwmSetWindowAttribute(hwnd, 20, ref darkMode, sizeof(int));
 
-            // Windows 11: Rounded corners + System Backdrop
+            // Windows 11: Rounded corners + System Backdrop (do NOT call SetWindowCompositionAttribute on Win11;
+            // combining ACCENT_ENABLE_ACRYLICBLURBEHIND with WindowChrome causes blank/black client rendering).
             if (IsWindows11)
             {
                 int cornerPref = 2; // DWMWCP_ROUND
@@ -354,9 +357,11 @@ public static class ThemeManager
                 int backdrop = isTransient ? 3 : 2;
                 DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int));
             }
-
-            // Windows 10 Acrylic & Win11 fallback via user32 AccentPolicy
-            EnableAcrylicComposition(hwnd, 0xCC111822);
+            else
+            {
+                // Windows 10 fallback via user32 AccentPolicy
+                EnableAcrylicComposition(hwnd, isDark ? 0xCC111822 : 0xE6FFFFFF);
+            }
         }
         catch { }
     }

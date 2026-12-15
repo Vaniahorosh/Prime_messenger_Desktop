@@ -13,6 +13,8 @@ public static class WindowManager
     private static PhotoViewerWindow? _photoViewerWindow;
     private static PrimeDesktop.Views.BrowserWindow? _browserWindow;
 
+    public static DateTime LastChildWindowClosedUtc { get; private set; } = DateTime.MinValue;
+
     public static void OpenSettings(MainViewModel vm, int initialTab = 0)
     {
         Application.Current?.Dispatcher.Invoke(() =>
@@ -34,9 +36,16 @@ public static class WindowManager
 
             _settingsWindow.Closed += (s, e) =>
             {
+                LastChildWindowClosedUtc = DateTime.UtcNow;
                 _settingsWindow = null;
                 vm.IsSettingsOpen = false;
                 _ = vm.ApplyAndSaveSettingsAsync();
+                if (Application.Current?.MainWindow is Window mw && mw.IsVisible)
+                {
+                    if (mw.WindowState == WindowState.Minimized)
+                        mw.WindowState = WindowState.Normal;
+                    mw.Activate();
+                }
             };
 
             vm.CaptureSettingsSnapshot();

@@ -315,6 +315,153 @@ public class MainViewModel : ViewModelBase
         msg.UpdateReactionGroups(myDisplayName);
     }
 
+    public async Task CheckForUpdatesAsync(bool silent)
+    {
+        if (IsCheckingUpdates || IsUpdatingApp) return;
+        RunOnUIThread(() =>
+        {
+            IsCheckingUpdates = true;
+            if (!silent) UpdateCheckStatusText = "Проверка обновлений и зеркал...";
+        });
+
+        try
+        {
+            var update = await Services.UpdateService.CheckForUpdatesAsync();
+            RunOnUIThread(() =>
+            {
+                if (update != null)
+                {
+                    _pendingUpdateInfo = update;
+                    AvailableUpdateVersion = update.TagName;
+                    AvailableUpdateTitle = string.IsNullOrWhiteSpace(update.Title) ? $"Версия {update.TagName}" : update.Title;
+                    HasAvailableUpdate = true;
+                    if (!silent) IsUpdateBannerDismissed = false;
+                    UpdateCheckStatusText = $"Доступно обновление: {update.TagName}";
+                    StatusMessage = $"Доступно обновление {update.TagName}";
+                }
+                else
+                {
+                    HasAvailableUpdate = false;
+                    UpdateCheckStatusText = "У вас установлена актуальная версия (v0.4 Patch 1)";
+                    if (!silent)
+                    {
+                        StatusMessage = "У вас установлена актуальная версия";
+                    }
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Update] Check error: {ex.Message}");
+            RunOnUIThread(() =>
+            {
+                if (!silent) UpdateCheckStatusText = "Не удалось проверить обновления (проверьте сеть)";
+            });
+        }
+        finally
+        {
+            RunOnUIThread(() => IsCheckingUpdates = false);
+        }
+    }
+
+    public async Task DownloadAndApplyUpdateAsync()
+    {
+        if (_pendingUpdateInfo == null || IsUpdatingApp) return;
+        _updateCts?.Dispose();
+        _updateCts = new CancellationTokenSource();
+        var token = _updateCts.Token;
+
+        RunOnUIThread(() =>
+        {
+            IsUpdatingApp = true;
+            UpdateDownloadProgress = 0;
+            UpdateCheckStatusText = $"Загрузка {_pendingUpdateInfo.TagName}: 0%";
+            StatusMessage = $"Загрузка обновления {_pendingUpdateInfo.TagName}...";
+        });
+
+        try
+        {
+            var progress = new Progress<double>(pct => RunOnUIThread(() =>
+            {
+                UpdateDownloadProgress = pct;
+                UpdateCheckStatusText = $"Загрузка {_pendingUpdateInfo?.TagName}: {pct:F0}%";
+            }));
+            string? downloadedPath = await Services.UpdateService.DownloadUpdateAsync(_pendingUpdateInfo, progress, token);
+            if (!string.IsNullOrEmpty(downloadedPath))
+            {
+                RunOnUIThread(() =>
+                {
+                    UpdateCheckStatusText = "Установка обновления и перезапуск...";
+                    StatusMessage = "Установка обновления...";
+                    FlushStorageSync();
+                    if (Services.UpdateService.LaunchSelfUpdateAndRestart(downloadedPath))
+                    {
+                        Application.Current?.Shutdown();
+                    }
+                    else
+                    {
+                        IsUpdatingApp = false;
+                        UpdateCheckStatusText = "Ошибка запуска установщика обновления";
+                    }
+                });
+            }
+            else
+            {
+                RunOnUIThread(() =>
+                {
+                    IsUpdatingApp = false;
+                    UpdateCheckStatusText = "Не удалось скачать обновление ни с одного зеркала";
+                    StatusMessage = "Ошибка загрузки обновления";
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            RunOnUIThread(() =>
+            {
+                IsUpdatingApp = false;
+                UpdateDownloadProgress = 0;
+                UpdateCheckStatusText = $"Загрузка отменена (доступно {_pendingUpdateInfo?.TagName})";
+                StatusMessage = "Загрузка обновления остановлена";
+            });
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Update] DownloadAndApply error: {ex.Message}");
+            RunOnUIThread(() =>
+            {
+                IsUpdatingApp = false;
+                UpdateCheckStatusText = "Ошибка при обновлении";
+            });
+        }
+    }
+
+    private void RefreshKeyMoments()
+    {
+        KeyMomentsItems.Clear();
+        if (SelectedChat == null) return;
+
+        string f = KeyMomentsFilter ?? "all";
+        foreach (var m in SelectedChat.Messages.Reverse())
+        {
+            bool isPinned = m.Id == SelectedChat.PinnedMessageId;
+            bool hasLink = !string.IsNullOrEmpty(m.Text) && (m.Text.Contains("http://", StringComparison.OrdinalIgnoreCase) || m.Text.Contains("https://", StringComparison.OrdinalIgnoreCase));
+            bool hasMedia = m.IsPhoto || m.IsCollage || m.IsVideoNote || m.IsVoice || m.IsFile;
+            bool hasReactions = m.HasReaction;
+
+            bool match = f switch
+            {
+                "pinned" => isPinned,
+                "links" => hasLink,
+                "media" => hasMedia,
+                "reactions" => hasReactions,
+                _ => isPinned || hasLink || hasMedia || hasReactions
+            };
+
+            if (match) KeyMomentsItems.Add(m);
+        }
+    }
+
     public static string FormatMessageSummary(ChatMessage? msg)
     {
         if (msg == null) return string.Empty;
@@ -1438,7 +1585,97 @@ public class MainViewModel : ViewModelBase
     }
     public ICommand OpenGithubCommand { get; }
     public ICommand OpenDevGithubCommand { get; }
+    private Services.AppUpdateInfo? _pendingUpdateInfo;
+    private bool _hasAvailableUpdate;
+    public bool HasAvailableUpdate
+    {
+        get => _hasAvailableUpdate;
+        set
+        {
+            if (_hasAvailableUpdate != value)
+            {
+                _hasAvailableUpdate = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsUpdateBannerVisible));
+            }
+        }
+    }
+
+    private bool _isUpdateBannerDismissed;
+    public bool IsUpdateBannerDismissed
+    {
+        get => _isUpdateBannerDismissed;
+        set
+        {
+            if (_isUpdateBannerDismissed != value)
+            {
+                _isUpdateBannerDismissed = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsUpdateBannerVisible));
+            }
+        }
+    }
+
+    public bool IsUpdateBannerVisible => HasAvailableUpdate && !IsUpdateBannerDismissed && !IsSidebarRailMode;
+
+    private string _availableUpdateVersion = string.Empty;
+    public string AvailableUpdateVersion
+    {
+        get => _availableUpdateVersion;
+        set { _availableUpdateVersion = value; OnPropertyChanged(); }
+    }
+
+    private string _availableUpdateTitle = string.Empty;
+    public string AvailableUpdateTitle
+    {
+        get => _availableUpdateTitle;
+        set { _availableUpdateTitle = value; OnPropertyChanged(); }
+    }
+
+    private bool _isCheckingUpdates;
+    public bool IsCheckingUpdates
+    {
+        get => _isCheckingUpdates;
+        set { _isCheckingUpdates = value; OnPropertyChanged(); }
+    }
+
+    private bool _isUpdatingApp;
+    public bool IsUpdatingApp
+    {
+        get => _isUpdatingApp;
+        set { _isUpdatingApp = value; OnPropertyChanged(); }
+    }
+
+    private double _updateDownloadProgress;
+    public double UpdateDownloadProgress
+    {
+        get => _updateDownloadProgress;
+        set
+        {
+            if (_updateDownloadProgress != value)
+            {
+                _updateDownloadProgress = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(UpdateDownloadPercentText));
+            }
+        }
+    }
+
+    public string UpdateDownloadPercentText => $"{UpdateDownloadProgress:F0}%";
+
+    private string _updateCheckStatusText = "Prime Messenger v0.4 Patch 1";
+    public string UpdateCheckStatusText
+    {
+        get => _updateCheckStatusText;
+        set { _updateCheckStatusText = value; OnPropertyChanged(); }
+    }
+
+    private CancellationTokenSource? _updateCts;
+
     public ICommand CheckUpdatesCommand { get; }
+    public ICommand InstallUpdateCommand { get; }
+    public ICommand CancelUpdateCommand { get; }
+    public ICommand DismissUpdateBannerCommand { get; }
 
     public ICommand SaveSettingsCommand { get; }
 
@@ -1501,9 +1738,31 @@ public class MainViewModel : ViewModelBase
 
     }
 
+    public bool IsKeyMomentsOpen
+    {
+        get => _isKeyMomentsOpen;
+        set { _isKeyMomentsOpen = value; OnPropertyChanged(); }
+    }
+    private bool _isKeyMomentsOpen;
+
+    public string KeyMomentsFilter
+    {
+        get => _keyMomentsFilter;
+        set { _keyMomentsFilter = value; OnPropertyChanged(); RefreshKeyMoments(); }
+    }
+    private string _keyMomentsFilter = "all";
+
+    public ObservableCollection<ChatMessage> KeyMomentsItems { get; } = new();
+    public event Action<string>? RequestScrollToMessage;
+
     public ICommand OpenPhotoViewerCommand { get; }
+    public ICommand ViewMyAvatarCommand { get; }
 
     public ICommand ClosePhotoViewerCommand { get; }
+    public ICommand OpenKeyMomentsCommand { get; }
+    public ICommand CloseKeyMomentsCommand { get; }
+    public ICommand SetKeyMomentsFilterCommand { get; }
+    public ICommand JumpToKeyMomentCommand { get; }
 
     public ICommand SaveViewedPhotoCommand { get; }
 
@@ -2315,10 +2574,10 @@ public class MainViewModel : ViewModelBase
             catch { }
         });
 
-        CheckUpdatesCommand = new RelayCommand(() =>
-        {
-            StatusMessage = "У вас установлена актуальная версия Prime Messenger v0.3 Desk";
-        });
+        CheckUpdatesCommand = new RelayCommand(async () => await CheckForUpdatesAsync(silent: false));
+        InstallUpdateCommand = new RelayCommand(async () => await DownloadAndApplyUpdateAsync());
+        CancelUpdateCommand = new RelayCommand(() => _updateCts?.Cancel());
+        DismissUpdateBannerCommand = new RelayCommand(() => IsUpdateBannerDismissed = true);
 
         ToggleThemeCommand = new RelayCommand(() =>
         {
@@ -2710,6 +2969,18 @@ public class MainViewModel : ViewModelBase
             }
         });
 
+        ViewMyAvatarCommand = new RelayCommand(() =>
+        {
+            if (!string.IsNullOrEmpty(Settings.MyAvatarPath) && File.Exists(Settings.MyAvatarPath))
+            {
+                Services.WindowManager.OpenPhotoViewer(Settings.MyAvatarPath, this);
+            }
+            else
+            {
+                ChangeMyAvatarCommand.Execute(null);
+            }
+        });
+
         ClosePhotoViewerCommand = new RelayCommand(() =>
 
         {
@@ -2718,6 +2989,31 @@ public class MainViewModel : ViewModelBase
             Services.WindowManager.ClosePhotoViewer();
             ViewedPhotoPath = null;
 
+        });
+
+        OpenKeyMomentsCommand = new RelayCommand(() =>
+        {
+            if (SelectedChat == null) return;
+            KeyMomentsFilter = "all";
+            RefreshKeyMoments();
+            IsKeyMomentsOpen = true;
+        });
+
+        CloseKeyMomentsCommand = new RelayCommand(() => IsKeyMomentsOpen = false);
+
+        SetKeyMomentsFilterCommand = new RelayCommand(param =>
+        {
+            if (param is string f && !string.IsNullOrWhiteSpace(f))
+                KeyMomentsFilter = f;
+        });
+
+        JumpToKeyMomentCommand = new RelayCommand(param =>
+        {
+            if (param is ChatMessage msg)
+            {
+                IsKeyMomentsOpen = false;
+                RequestScrollToMessage?.Invoke(msg.Id);
+            }
         });
 
         OpenFileAttachmentCommand = new RelayCommand(param =>
@@ -3508,6 +3804,33 @@ public class MainViewModel : ViewModelBase
 
             RunOnUIThread(() =>
             {
+                var notes = cleanChats.FirstOrDefault(c => c.IsNotesChat);
+                if (notes == null)
+                {
+                    notes = new ChatItem
+                    {
+                        Id = "local_notes",
+                        PeerId = "peer_prime_notes",
+                        DeviceAddress = "local_notes",
+                        DisplayName = "Заметки",
+                        Username = "",
+                        Bio = "",
+                        IsBluetoothDevice = false,
+                        IsPinned = true,
+                        IsOnline = false,
+                        ConnectionState = DeviceConnectionState.Disconnected,
+                        LastMessage = "Локальное хранилище"
+                    };
+                    _allChats.Add(notes);
+                }
+                else
+                {
+                    notes.IsBluetoothDevice = false;
+                    notes.IsOnline = false;
+                    notes.ConnectionState = DeviceConnectionState.Disconnected;
+                    notes.Username = "";
+                }
+
                 foreach (var c in cleanChats)
                 {
                     _allChats.Add(c);
@@ -3613,6 +3936,11 @@ public class MainViewModel : ViewModelBase
             });
 
             App.Log("[Init] InitializeAsync completed successfully.");
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(2500);
+                await CheckForUpdatesAsync(silent: true);
+            });
         }
         catch (Exception ex)
         {
@@ -3934,6 +4262,14 @@ public async Task SendTextMessageAsync()
 
         try
         {
+            if (targetChat.IsNotesChat)
+            {
+                message.IsDelivered = true;
+                message.IsRead = true;
+                await _storageService.SaveChatsAsync(_allChats);
+                return;
+            }
+
             string targetAddr = !string.IsNullOrWhiteSpace(targetChat.DeviceAddress) ? targetChat.DeviceAddress : targetChat.PeerId;
             if (!targetChat.IsOnline && !targetChat.PeerId.Equals("peer_prime_support", StringComparison.OrdinalIgnoreCase))
             {
@@ -5195,6 +5531,11 @@ public async Task SendTextMessageAsync()
     public async Task SendNetworkPacketAsync(string targetAddressOrPeer, PacketType type, byte[] payload, Action<long, long>? progressCallback)
     {
         if (string.IsNullOrWhiteSpace(targetAddressOrPeer)) return;
+        if (targetAddressOrPeer.Equals("local_notes", StringComparison.OrdinalIgnoreCase) ||
+            targetAddressOrPeer.Equals("peer_prime_notes", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
 
         var chat = FindChatByAddressOrPeer(targetAddressOrPeer);
         bool isWifi = (chat != null && !chat.IsBluetoothDevice) ||

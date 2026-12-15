@@ -6,7 +6,7 @@
         Title="Настройки - Prime Messenger"
         Icon="../Assets/prime.ico"
         Height="700" Width="940"
-        MinHeight="460" MinWidth="460"
+        MinHeight="460" MinWidth="360"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None" AllowsTransparency="False"
         Background="{DynamicResource BackgroundBrush}">
@@ -102,19 +102,22 @@
         <conv:InitialsConverter x:Key="InitialsConverter"/>
         <conv:HexToBrushConverter x:Key="HexToBrush"/>
         <Style x:Key="SettingsNavTabButton" TargetType="Button">
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="14,9"/>
-            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Tag" Value="10"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="8"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -122,13 +125,119 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- Material 3 Expressive Pill Toggle Switch (for Settings CheckBoxes) -->
+        <Style x:Key="M3ESwitchStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="0,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="RowBd" Background="Transparent" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Left"
+                                                  Margin="0,0,14,0"
+                                                  RecognizesAccessKey="True"/>
+                                <Border x:Name="Track" Grid.Column="1"
+                                        Width="46" Height="26" CornerRadius="13"
+                                        Background="{DynamicResource SurfaceBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1.5"
+                                        VerticalAlignment="Center"
+                                        SnapsToDevicePixels="True">
+                                    <Border x:Name="Thumb"
+                                            Width="18" Height="18" CornerRadius="9"
+                                            Background="{DynamicResource TextSecondaryBrush}"
+                                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            Margin="3,0,0,0"
+                                            RenderTransformOrigin="0.5,0.5">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="ThumbTranslate" X="0"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Thumb" Property="Background" Value="White"/>
+                                <Setter TargetName="Thumb" Property="Width" Value="20"/>
+                                <Setter TargetName="Thumb" Property="Height" Value="20"/>
+                                <Setter TargetName="Thumb" Property="CornerRadius" Value="10"/>
+                                <Setter TargetName="Thumb" Property="Margin" Value="2,0,0,0"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ThumbTranslate"
+                                                             Storyboard.TargetProperty="X"
+                                                             To="20" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ThumbTranslate"
+                                                             Storyboard.TargetProperty="X"
+                                                             To="0" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Mobile Settings Card Style (24dp outer radius, clean surface) -->
+        <Style x:Key="MobileSettingsCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="24"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+
+        <Style x:Key="MobileCardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
         </Style>
     </Window.Resources>
 
@@ -155,7 +264,7 @@
                 <Image Source="../Assets/prime_logo_app.png" Width="20" Height="20" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="Настройки Prime Messenger" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold"/>
                 <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="6" Padding="6,2" Margin="10,0,0,0">
-                    <TextBlock Text="v0.4 Desk" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                    <TextBlock Text="v0.4 Patch 1" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                 </Border>
             </StackPanel>
 
@@ -197,7 +306,7 @@
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ColSettingsSidebar" Width="270"/> <!-- Left Profile Hero + Category Cards -->
-                <ColumnDefinition Width="*"/>   <!-- Right Tab Content -->
+                <ColumnDefinition x:Name="ColSettingsContent" Width="*"/>   <!-- Right Tab Content -->
             </Grid.ColumnDefinitions>
 
             <!-- Compact Horizontal Pill Tabs for Small Screens (< 720px) -->
@@ -333,7 +442,7 @@
                             <Border Width="96" Height="96" HorizontalAlignment="Center" VerticalAlignment="Top"
                                     Margin="0,50,0,0" Background="{DynamicResource CardBrush}"
                                     BorderBrush="{DynamicResource CardBrush}" BorderThickness="4"
-                                    Cursor="Hand" ToolTip="Перейти к профилю">
+                                    Cursor="Hand" ToolTip="Открыть аватар">
                                 <Border.Clip>
                                     <MultiBinding Converter="{StaticResource M3EShapeConverter}" ConverterParameter="96">
                                         <Binding Path="Settings.MyAvatarFrame"/>
@@ -341,7 +450,7 @@
                                     </MultiBinding>
                                 </Border.Clip>
                                 <Border.InputBindings>
-                                    <MouseBinding Gesture="LeftClick" Command="{Binding SelectSettingsTabCommand}" CommandParameter="0"/>
+                                    <MouseBinding Gesture="LeftClick" Command="{Binding ViewMyAvatarCommand}"/>
                                 </Border.InputBindings>
                                 <Grid>
                                     <Grid.Clip>
@@ -364,236 +473,408 @@
                         </Grid>
                     </Border>
 
-                    <!-- Group 1: ПРОФИЛЬ И ВИД -->
-                    <TextBlock Text="ПРОФИЛЬ И ВИД" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,2,0,6"/>
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
-                        <StackPanel>
-                            <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="0">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="0">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="User" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Аккаунт и профиль" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-
-                            <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="1">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="1">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="Palette" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Оформление" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-
-                            <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="2">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="2">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="MessageSquare" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Чаты и уведомления" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Group 2: СИСТЕМА -->
-                    <TextBlock Text="СИСТЕМА" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,6"/>
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
-                        <StackPanel>
-                            <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="3">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="3">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="Globe" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Браузер" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-
-                            <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="4">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="4">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <iconPacks:PackIconLucide Kind="HardDrive" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Память и данные" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Group 3: ИНФОРМАЦИЯ -->
-                    <TextBlock Text="ИНФОРМАЦИЯ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,6"/>
-                    <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                        <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="5">
+                    <!-- Group 1: Профиль и вид (Mobile Segmented Cards + M3E Icon Badges) -->
+                    <TextBlock Text="Профиль и вид" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="10,4,0,6"/>
+                    <StackPanel Margin="0,0,0,14">
+                        <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="0" Margin="0,0,0,4">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="22,22,10,10" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="5">
-                                            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                                            <Setter Property="Foreground" Value="White"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="0">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconLucide Kind="Info" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="О программе" VerticalAlignment="Center"/>
-                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                    <iconPacks:PackIconLucide Kind="User" Width="17" Height="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Аккаунт и профиль" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Аватар, имя, рамка" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="15" Height="15" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </Grid>
                         </Button>
-                    </Border>
+
+                        <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="1" Margin="0,0,0,4">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="1">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                    <iconPacks:PackIconLucide Kind="Palette" Width="17" Height="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Оформление" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Тема, акцент, пузыри" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="15" Height="15" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </Grid>
+                        </Button>
+
+                        <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="2">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10,10,22,22" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="2">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                    <iconPacks:PackIconLucide Kind="MessageSquare" Width="17" Height="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Чаты и уведомления" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Обои, звуки, трей" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="15" Height="15" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Group 2: Система -->
+                    <TextBlock Text="Система" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="10,0,0,6"/>
+                    <StackPanel Margin="0,0,0,14">
+                        <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="3" Margin="0,0,0,4">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="22,22,10,10" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="3">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                    <iconPacks:PackIconLucide Kind="Globe" Width="17" Height="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Браузер" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Поиск, вкладки, движок" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="15" Height="15" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </Grid>
+                        </Button>
+
+                        <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="4">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10,10,22,22" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="4">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                    <iconPacks:PackIconLucide Kind="HardDrive" Width="17" Height="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Память и данные" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Кэш, файлы, защита" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="15" Height="15" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Group 3: Информация -->
+                    <TextBlock Text="Информация" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="10,0,0,6"/>
+                    <Button Command="{Binding SelectSettingsTabCommand}" CommandParameter="5">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="22" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedSettingsTab}" Value="5">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                <iconPacks:PackIconLucide Kind="Info" Width="17" Height="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="О программе" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Версия, GitHub, авторы" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="15" Height="15" Opacity="0.55" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        </Grid>
+                    </Button>
                 </StackPanel>
             </ScrollViewer>
 
             <!-- Right Tab Content Area -->
-            <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource BackgroundBrush}" CornerRadius="16" Padding="18" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border x:Name="SettingsContentBorder" Grid.Row="1" Grid.Column="1" Background="{DynamicResource BackgroundBrush}" CornerRadius="24" Padding="18" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Compact Back Header (Mobile Navigation Stack) -->
+                    <Button x:Name="BtnSettingsCompactBack" Grid.Row="0" Click="BtnSettingsCompactBack_Click"
+                            Style="{StaticResource ModernButton}" HorizontalAlignment="Left" Padding="10,6" Margin="0,0,0,12" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconLucide Kind="ArrowLeft" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Назад к разделам" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <Grid x:Name="SettingsContentHost">
                         <Grid.RenderTransform>
                             <TranslateTransform x:Name="SettingsContentTranslate" Y="0"/>
                         </Grid.RenderTransform>
                                     <StackPanel Visibility="{Binding SelectedSettingsTab, Converter={StaticResource EqualityToVis}, ConverterParameter=0}">
-                                        <TextBlock Text="МОЙ ПРОФИЛЬ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,12"/>
-
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                                            <Border Width="68" Height="68" CornerRadius="{Binding AvatarCornerRadius}" Background="{DynamicResource AccentBrush}" Margin="0,0,14,0">
-                                                <Grid>
-                                                    <TextBlock Text="{Binding MyDisplayName, Converter={StaticResource InitialsConverter}}"
-                                                               Foreground="White" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                               Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NullToVis}}"/>
-
-                                                    <Border CornerRadius="{Binding AvatarCornerRadius}" Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NotNullToVis}}">
-                                                        <Border.Background>
-                                                            <ImageBrush ImageSource="{Binding Settings.MyAvatarPath, Converter={StaticResource NonLockingImgConverter}}" Stretch="UniformToFill"/>
-                                                        </Border.Background>
+                                        <!-- Mobile-style Account Avatar & Preset Card -->
+                                        <Border Style="{StaticResource MobileSettingsCard}">
+                                            <StackPanel>
+                                                <TextBlock Text="Мой профиль" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,14"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                                    <Border Width="72" Height="72" Background="{DynamicResource AccentBrush}" Margin="0,0,16,0" Cursor="Hand" ToolTip="Открыть аватар">
+                                                        <Border.InputBindings>
+                                                            <MouseBinding Gesture="LeftClick" Command="{Binding ViewMyAvatarCommand}"/>
+                                                        </Border.InputBindings>
+                                                        <Border.Clip>
+                                                            <MultiBinding Converter="{StaticResource M3EShapeConverter}" ConverterParameter="72">
+                                                                <Binding Path="Settings.MyAvatarFrame"/>
+                                                                <Binding Path="Settings.AvatarCornerRadiusPercent"/>
+                                                            </MultiBinding>
+                                                        </Border.Clip>
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding MyDisplayName, Converter={StaticResource InitialsConverter}}"
+                                                                       Foreground="White" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NullToVis}}"/>
+                                                            <Border Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NotNullToVis}}">
+                                                                <Border.Background>
+                                                                    <ImageBrush ImageSource="{Binding Settings.MyAvatarPath, Converter={StaticResource NonLockingImgConverter}}" Stretch="UniformToFill"/>
+                                                                </Border.Background>
+                                                            </Border>
+                                                        </Grid>
                                                     </Border>
-                                                </Grid>
-                                            </Border>
 
-                                            <StackPanel VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                                    <Button Content="Сменить аватар" Command="{Binding ChangeMyAvatarCommand}"
-                                                            Style="{StaticResource ModernButton}" Padding="12,5" Margin="0,0,8,0"/>
-                                                    <Button Content="Сбросить аватар" Command="{Binding ResetMyAvatarCommand}"
-                                                            Style="{StaticResource ModernButton}" Padding="10,5" Margin="0,0,8,0"
-                                                            Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NotNullToVis}}"/>
-                                                    <Button Content="Сменить обложку" Command="{Binding PickMyCoverCommand}"
-                                                            Style="{StaticResource ModernButton}" Padding="12,5" Margin="0,0,8,0"/>
-                                                    <Button Content="Сбросить обложку" Command="{Binding ClearMyCoverCommand}"
-                                                            Style="{StaticResource ModernButton}" Padding="10,5"
-                                                            Visibility="{Binding Settings.HasMyCover, Converter={StaticResource BoolToVis}}"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <WrapPanel Margin="0,0,0,8">
+                                                            <Button Content="Сменить аватар" Command="{Binding ChangeMyAvatarCommand}"
+                                                                    Style="{StaticResource AccentButton}" Padding="14,7" Margin="0,0,8,4"/>
+                                                            <Button Content="Сбросить аватар" Command="{Binding ResetMyAvatarCommand}"
+                                                                    Style="{StaticResource ModernButton}" Padding="12,7" Margin="0,0,8,4"
+                                                                    Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NotNullToVis}}"/>
+                                                            <Button Content="Сменить обложку" Command="{Binding PickMyCoverCommand}"
+                                                                    Style="{StaticResource ModernButton}" Padding="14,7" Margin="0,0,8,4"/>
+                                                            <Button Content="Сбросить обложку" Command="{Binding ClearMyCoverCommand}"
+                                                                    Style="{StaticResource ModernButton}" Padding="12,7" Margin="0,0,0,4"
+                                                                    Visibility="{Binding Settings.HasMyCover, Converter={StaticResource BoolToVis}}"/>
+                                                        </WrapPanel>
+                                                        <TextBlock Text="Аватар и имя автоматически передаются собеседникам" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                                    </StackPanel>
                                                 </StackPanel>
 
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,2,0,12"/>
+
                                                 <!-- 5 Preset Avatars (Android Parity) -->
-                                                <TextBlock Text="Готовые аватары" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,4"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <TextBlock Text="Готовые аватары" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                                                <StackPanel Orientation="Horizontal">
                                                     <Button Command="{Binding SelectPresetAvatarCommand}" CommandParameter="avatar_1.jpg"
-                                                            Width="38" Height="38" Margin="0,0,6,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 1">
-                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="38" Height="38" ClipToBounds="True">
+                                                            Width="42" Height="42" Margin="0,0,8,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 1">
+                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="42" Height="42" ClipToBounds="True">
                                                             <Image Source="../Assets/avatar_1.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                         </Border>
                                                     </Button>
                                                     <Button Command="{Binding SelectPresetAvatarCommand}" CommandParameter="avatar_2.jpg"
-                                                            Width="38" Height="38" Margin="0,0,6,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 2">
-                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="38" Height="38" ClipToBounds="True">
+                                                            Width="42" Height="42" Margin="0,0,8,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 2">
+                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="42" Height="42" ClipToBounds="True">
                                                             <Image Source="../Assets/avatar_2.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                         </Border>
                                                     </Button>
                                                     <Button Command="{Binding SelectPresetAvatarCommand}" CommandParameter="avatar_3.jpg"
-                                                            Width="38" Height="38" Margin="0,0,6,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 3">
-                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="38" Height="38" ClipToBounds="True">
+                                                            Width="42" Height="42" Margin="0,0,8,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 3">
+                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="42" Height="42" ClipToBounds="True">
                                                             <Image Source="../Assets/avatar_3.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                         </Border>
                                                     </Button>
                                                     <Button Command="{Binding SelectPresetAvatarCommand}" CommandParameter="avatar_4.jpg"
-                                                            Width="38" Height="38" Margin="0,0,6,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 4">
-                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="38" Height="38" ClipToBounds="True">
+                                                            Width="42" Height="42" Margin="0,0,8,0" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 4">
+                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="42" Height="42" ClipToBounds="True">
                                                             <Image Source="../Assets/avatar_4.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                         </Border>
                                                     </Button>
                                                     <Button Command="{Binding SelectPresetAvatarCommand}" CommandParameter="avatar_5.jpg"
-                                                            Width="38" Height="38" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 5">
-                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="38" Height="38" ClipToBounds="True">
+                                                            Width="42" Height="42" Cursor="Hand" Style="{StaticResource ModernButton}" Padding="0" ToolTip="Аватар 5">
+                                                        <Border CornerRadius="{Binding AvatarCornerRadius}" Width="42" Height="42" ClipToBounds="True">
                                                             <Image Source="../Assets/avatar_5.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                                         </Border>
                                                     </Button>
                                                 </StackPanel>
-
-                                                <TextBlock Text="Аватар и имя автоматически передаются собеседникам" Foreground="{StaticResource TextMutedBrush}" FontSize="10"/>
                                             </StackPanel>
-                                        </StackPanel>
+                                        </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <TextBlock Text="ЛИЧНЫЕ ДАННЫЕ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,10"/>
-                                                <TextBlock Text="Отображаемое имя" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                                <TextBlock Text="Личные данные" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,12"/>
+                                                <TextBlock Text="Отображаемое имя" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
                                                 <TextBox Text="{Binding MyDisplayName, UpdateSourceTrigger=PropertyChanged}"
                                                          Style="{StaticResource ModernTextBox}" Margin="0,0,0,12"/>
 
-                                                <TextBlock Text="Имя пользователя (@username)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                                <TextBlock Text="Имя пользователя (@username)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
                                                 <TextBox Text="{Binding MyUsername, UpdateSourceTrigger=PropertyChanged}"
                                                          Style="{StaticResource ModernTextBox}" Margin="0,0,0,12"/>
 
-                                                <TextBlock Text="О себе (статус профиля)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                                <TextBlock Text="О себе (статус профиля)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
                                                 <TextBox Text="{Binding MyBio, UpdateSourceTrigger=PropertyChanged}"
                                                          Style="{StaticResource ModernTextBox}"/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <TextBlock Text="ФОРМА РАМКИ АВАТАРА (MATERIAL 3 EXPRESSIVE)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
+                                                <TextBlock Text="Форма рамки аватара (M3 Expressive)" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,10"/>
                                                 <WrapPanel>
                                                     <WrapPanel.Resources>
                                                         <Style TargetType="Button" BasedOn="{StaticResource ModernButton}">
-                                                            <Setter Property="Padding" Value="10,5"/>
+                                                            <Setter Property="Padding" Value="12,6"/>
                                                             <Setter Property="Margin" Value="0,0,6,6"/>
-                                                            <Setter Property="FontSize" Value="11"/>
+                                                            <Setter Property="FontSize" Value="12"/>
                                                         </Style>
                                                     </WrapPanel.Resources>
                                                     <Button Content="Обычная" Command="{Binding SelectAvatarFrameCommand}" CommandParameter="default"/>
@@ -611,29 +892,39 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                            <StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                                    <Path Data="{StaticResource IconLock}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="Безопасность профиля" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold"/>
+                                        <Border Style="{StaticResource MobileSettingsCard}" Margin="0">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
+                                                    <iconPacks:PackIconLucide Kind="ShieldCheck" Width="19" Height="19" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="Безопасность профиля" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                                    <TextBlock Text="Физический MAC-адрес устройства надежно изолирован и никогда не передается в эфир. Локальное шифрование данных: AES-256-GCM."
+                                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                                                 </StackPanel>
-                                                <TextBlock Text="Физический MAC-адрес устройства надежно изолирован и никогда не передается в эфир. Локальное шифрование данных: AES-256-GCM."
-                                                           FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
-                                            </StackPanel>
+                                            </Grid>
                                         </Border>
                                     </StackPanel>
 
                                     <!-- TAB 1: Оформление и акценты -->
                                     <StackPanel Visibility="{Binding SelectedSettingsTab, Converter={StaticResource EqualityToVis}, ConverterParameter=1}">
                                         <!-- Live Appearance Hero Preview (Mobile activity_settings_appearance.xml style) -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <DockPanel Margin="0,0,0,10">
-                                                    <TextBlock Text="ЖИВОЙ ПРЕДПРОСМОТР ОФОРМЛЕНИЯ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding CurrentAccentHex}" DockPanel.Dock="Right" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                                    <TextBlock Text="Живой предпросмотр оформления" Style="{StaticResource MobileCardTitle}" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                                    <TextBlock Text="{Binding CurrentAccentHex}" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                                 </DockPanel>
-                                                <Border Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16" Padding="12">
-                                                    <StackPanel>
+                                                <Border Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16" ClipToBounds="True" Margin="0,0,0,10">
+                                                    <Grid>
+                                                        <Image Source="{Binding Settings.ChatWallpaperPath, Converter={StaticResource NonLockingImgConverter}}"
+                                                               Stretch="UniformToFill" Opacity="{Binding Settings.WallpaperOpacity}"
+                                                               Visibility="{Binding Settings.HasWallpaper, Converter={StaticResource BoolToVis}}"/>
+                                                        <StackPanel Margin="12">
                                                         <!-- Mini Header Island -->
                                                         <Border Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
                                                                 CornerRadius="12" Padding="8,6" Margin="0,0,0,10">
@@ -674,7 +965,7 @@
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Border.Style>
-                                                            <TextBlock Text="Новый стиль темы и пузырей" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"/>
+                                                            <TextBlock Text="Новый стиль темы и обоев" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"/>
                                                         </Border>
                                                         <!-- Mini Outgoing Bubble -->
                                                         <Border HorizontalAlignment="Right" CornerRadius="{Binding BubbleCornerRadius}" Padding="10,6">
@@ -698,41 +989,130 @@
                                                             </Border.Style>
                                                             <TextBlock Text="Выглядит супер ✓✓" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"/>
                                                         </Border>
-                                                    </StackPanel>
+                                                        </StackPanel>
+                                                    </Grid>
                                                 </Border>
+                                                <DockPanel LastChildFill="False">
+                                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                                        <Button Content="Выбрать обои..." Command="{Binding ChangeWallpaperCommand}" Style="{StaticResource ModernButton}" Padding="12,5" FontSize="11.5" Margin="0,0,8,0"/>
+                                                        <Button Content="Сбросить обои" Command="{Binding ResetWallpaperCommand}" Style="{StaticResource ModernButton}" Padding="12,5" FontSize="11.5"
+                                                                Visibility="{Binding Settings.HasWallpaper, Converter={StaticResource BoolToVis}}"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Settings.WallpaperOpacity, StringFormat='Обои: {0:P0}'}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                                               Visibility="{Binding Settings.HasWallpaper, Converter={StaticResource BoolToVis}}"/>
+                                                </DockPanel>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <TextBlock Text="ТЕМА ОФОРМЛЕНИЯ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                                                <TextBlock Text="Цветовая схема приложения:" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,10"/>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <RadioButton Content="Темная" IsChecked="{Binding IsDarkThemeSelected, Mode=TwoWay}"
-                                                                 GroupName="ThemeModeGroup"
-                                                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,18,0" VerticalAlignment="Center"/>
-                                                    <RadioButton Content="Светлая" IsChecked="{Binding IsLightThemeSelected, Mode=TwoWay}"
-                                                                 GroupName="ThemeModeGroup"
-                                                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,18,0" VerticalAlignment="Center"/>
-                                                    <RadioButton Content="Системная" IsChecked="{Binding IsSystemTheme, Mode=TwoWay}"
-                                                                 GroupName="ThemeModeGroup"
-                                                                 ToolTip="Автоматически адаптируется под тему Windows"
-                                                                 Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                                </StackPanel>
+                                                <TextBlock Text="Тема оформления" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,6"/>
+                                                <TextBlock Text="Цветовая схема приложения" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,12"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- Dark Theme Card -->
+                                                    <RadioButton Grid.Column="0" IsChecked="{Binding IsDarkThemeSelected, Mode=TwoWay}" GroupName="ThemeModeGroup" Cursor="Hand">
+                                                        <RadioButton.Template>
+                                                            <ControlTemplate TargetType="RadioButton">
+                                                                <Border x:Name="Card" Background="#0F172A" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5" CornerRadius="16" Padding="10">
+                                                                    <StackPanel>
+                                                                        <Border Background="#1E293B" CornerRadius="10" Height="34" Margin="0,0,0,8" Padding="8,6">
+                                                                            <StackPanel VerticalAlignment="Center">
+                                                                                <Border Height="6" Width="46" CornerRadius="3" Background="#4D9FFF" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                                                                                <Border Height="5" Width="32" CornerRadius="2.5" Background="#475569" HorizontalAlignment="Left"/>
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <TextBlock Text="Тёмная" Foreground="#E2E8F0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsChecked" Value="True">
+                                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                                        <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </RadioButton.Template>
+                                                    </RadioButton>
+
+                                                    <!-- Light Theme Card -->
+                                                    <RadioButton Grid.Column="2" IsChecked="{Binding IsLightThemeSelected, Mode=TwoWay}" GroupName="ThemeModeGroup" Cursor="Hand">
+                                                        <RadioButton.Template>
+                                                            <ControlTemplate TargetType="RadioButton">
+                                                                <Border x:Name="Card" Background="#F8FAFC" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5" CornerRadius="16" Padding="10">
+                                                                    <StackPanel>
+                                                                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Height="34" Margin="0,0,0,8" Padding="8,6">
+                                                                            <StackPanel VerticalAlignment="Center">
+                                                                                <Border Height="6" Width="46" CornerRadius="3" Background="#154B87" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                                                                                <Border Height="5" Width="32" CornerRadius="2.5" Background="#CBD5E1" HorizontalAlignment="Left"/>
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <TextBlock Text="Светлая" Foreground="#0F172A" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsChecked" Value="True">
+                                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                                        <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </RadioButton.Template>
+                                                    </RadioButton>
+
+                                                    <!-- System Theme Card -->
+                                                    <RadioButton Grid.Column="4" IsChecked="{Binding IsSystemTheme, Mode=TwoWay}" GroupName="ThemeModeGroup" Cursor="Hand"
+                                                                 ToolTip="Автоматически адаптируется под тему Windows">
+                                                        <RadioButton.Template>
+                                                            <ControlTemplate TargetType="RadioButton">
+                                                                <Border x:Name="Card" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5" CornerRadius="16" Padding="10">
+                                                                    <StackPanel>
+                                                                        <Grid Height="34" Margin="0,0,0,8">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <Border Grid.Column="0" Background="#0F172A" CornerRadius="10,0,0,10" Padding="6">
+                                                                                <Border Height="6" Width="18" CornerRadius="3" Background="#4D9FFF" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                                                            </Border>
+                                                                            <Border Grid.Column="1" Background="#F8FAFC" CornerRadius="0,10,10,0" Padding="6">
+                                                                                <Border Height="6" Width="18" CornerRadius="3" Background="#154B87" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                                                            </Border>
+                                                                        </Grid>
+                                                                        <TextBlock Text="Системная" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsChecked" Value="True">
+                                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                                        <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </RadioButton.Template>
+                                                    </RadioButton>
+                                                </Grid>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
                                                 <DockPanel Margin="0,0,0,6">
-                                                    <TextBlock Text="ЦВЕТОВОЙ АКЦЕНТ ПРАЙМ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Цветовой акцент Прайм" Style="{StaticResource MobileCardTitle}" VerticalAlignment="Center"/>
                                                     <Button Style="{StaticResource ResetToDefaultButtonStyle}"
                                                             Command="{Binding ResetAccentColorCommand}"
                                                             Visibility="{Binding CanResetAccentColor, Converter={StaticResource BoolToVis}}"
                                                             ToolTip="Сбросить цвет по умолчанию (Prime Blue)"
                                                             DockPanel.Dock="Right" Margin="8,0,0,0"/>
                                                 </DockPanel>
-                                                <TextBlock Text="Мгновенно применяется ко всем элементам интерфейса:" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,8"/>
+                                                <TextBlock Text="Мгновенно применяется ко всем элементам интерфейса" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,10"/>
                                         <!-- Preset Palettes + Windows Theme Button -->
                                         <WrapPanel Margin="0,0,0,10">
                                             <!-- Windows Accent Button -->
@@ -819,9 +1199,9 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}" Margin="0">
                                             <StackPanel>
-                                                <TextBlock Text="ФОРМА АВАТАРОК" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
+                                                <TextBlock Text="Форма аватарок" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,8"/>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock Text="Скругление углов" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                             <Button Style="{StaticResource ResetToDefaultButtonStyle}"
@@ -842,7 +1222,8 @@
                                             </Border>
                                         </Grid>
 
-                                        <TextBlock Text="ФОРМА СООБЩЕНИЙ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,6"/>
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4,0,12"/>
+                                        <TextBlock Text="Форма сообщений" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,8"/>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock Text="Скругление блоков сообщений" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                             <Button Style="{StaticResource ResetToDefaultButtonStyle}"
@@ -874,12 +1255,13 @@
                                                          GroupName="BubbleStyleGroup" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                         </StackPanel>
 
-                                        <CheckBox Content="Плавные анимации интерфейса" IsChecked="{Binding Settings.EnableAnimations, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4,0,10"/>
 
-                                        <CheckBox Content="Запускать Prime Messenger при старте Windows (автозапуск)"
-                                                  IsChecked="{Binding LaunchAtStartup, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,2"/>
+                                        <CheckBox Content="Плавные анимации интерфейса" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.EnableAnimations, Mode=TwoWay}"
+                                                  Margin="0,0,0,4"/>
+
+                                        <CheckBox Content="Запускать Prime Messenger при старте Windows" Style="{StaticResource M3ESwitchStyle}"
+                                                  IsChecked="{Binding LaunchAtStartup, Mode=TwoWay}"/>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -887,11 +1269,11 @@
                                     <!-- TAB 2: В чате -->
                                     <StackPanel Visibility="{Binding SelectedSettingsTab, Converter={StaticResource EqualityToVis}, ConverterParameter=2}">
                                         <!-- Live Chat & Wallpaper Preview Stage (Mobile activity_settings_chat.xml style) -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <DockPanel Margin="0,0,0,8">
-                                                    <TextBlock Text="ПРЕДПРОСМОТР ЧАТА И ОБОЕВ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Settings.WallpaperOpacity, StringFormat='Прозрачность: {0:P0}'}" DockPanel.Dock="Right" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                                    <TextBlock Text="Предпросмотр чата и обоев" Style="{StaticResource MobileCardTitle}" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                                    <TextBlock Text="{Binding Settings.WallpaperOpacity, StringFormat='Прозрачность: {0:P0}'}" DockPanel.Dock="Right" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                                 </DockPanel>
                                                 <Border Height="156" CornerRadius="16" ClipToBounds="True" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                                                     <Grid>
@@ -931,14 +1313,14 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <TextBlock Text="ФОНОВЫЕ ОБОИ ЧАТА" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                <TextBlock Text="Фоновые обои чата" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,10"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                             <Button Content="Выбрать изображение..." Command="{Binding ChangeWallpaperCommand}"
-                                                    Style="{StaticResource ModernButton}" Padding="12,6" Margin="0,0,8,0"/>
+                                                    Style="{StaticResource AccentButton}" Padding="14,7" Margin="0,0,8,0"/>
                                             <Button Content="Сбросить обои" Command="{Binding ResetWallpaperCommand}"
-                                                    Style="{StaticResource ModernButton}" Padding="12,6"/>
+                                                    Style="{StaticResource ModernButton}" Padding="14,7"/>
                                         </StackPanel>
 
                                         <DockPanel Margin="0,0,0,6">
@@ -954,25 +1336,22 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <TextBlock Text="УВЕДОМЛЕНИЯ И ЗВУКИ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Всплывающие уведомления на рабочем столе" IsChecked="{Binding Settings.ShowToastNotifications, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Показывать текст сообщения в превью" IsChecked="{Binding Settings.ShowMessagePreviewInNotifications, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="24,0,0,8"
+                                                <TextBlock Text="Уведомления и звуки" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,8"/>
+                                        <CheckBox Content="Всплывающие уведомления на рабочем столе" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.ShowToastNotifications, Mode=TwoWay}"/>
+                                        <CheckBox Content="Показывать текст сообщения в превью" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.ShowMessagePreviewInNotifications, Mode=TwoWay}"
+                                                  Margin="16,0,0,0"
                                                   IsEnabled="{Binding Settings.ShowToastNotifications}"/>
 
-                                        <CheckBox Content="Звуковые сигналы и эффекты" IsChecked="{Binding Settings.PlayNotificationSounds, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,8"/>
 
-                                        <StackPanel Margin="24,0,0,8" IsEnabled="{Binding Settings.PlayNotificationSounds}">
-                                            <CheckBox Content="Звук входящего сообщения" IsChecked="{Binding Settings.PlayIncomingSound, Mode=TwoWay}"
-                                                      Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
-                                            <CheckBox Content="Звук отправки сообщения" IsChecked="{Binding Settings.PlayOutgoingSound, Mode=TwoWay}"
-                                                      Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
-                                            <CheckBox Content="Звук записи голосового сообщения" IsChecked="{Binding Settings.PlayVoiceRecordSound, Mode=TwoWay}"
-                                                      Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10"/>
+                                        <CheckBox Content="Звуковые сигналы и эффекты" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.PlayNotificationSounds, Mode=TwoWay}"/>
+
+                                        <StackPanel Margin="16,0,0,0" IsEnabled="{Binding Settings.PlayNotificationSounds}">
+                                            <CheckBox Content="Звук входящего сообщения" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.PlayIncomingSound, Mode=TwoWay}"/>
+                                            <CheckBox Content="Звук отправки сообщения" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.PlayOutgoingSound, Mode=TwoWay}"/>
+                                            <CheckBox Content="Звук записи голосового сообщения" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.PlayVoiceRecordSound, Mode=TwoWay}"/>
 
                                             <DockPanel Margin="0,0,0,4">
                                                 <TextBlock Text="Громкость звуковых эффектов" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
@@ -998,11 +1377,10 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                        <Border Style="{StaticResource MobileSettingsCard}" Margin="0">
                                             <StackPanel>
-                                                <TextBlock Text="СИСТЕМНЫЕ ОПЦИИ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                                <CheckBox Content="Сворачивать в трей при закрытии окна" IsChecked="{Binding Settings.MinimizeToTray, Mode=TwoWay}"
-                                                          Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Системные опции" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,6"/>
+                                                <CheckBox Content="Сворачивать в трей при закрытии окна" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.MinimizeToTray, Mode=TwoWay}"/>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -1010,11 +1388,11 @@
                                     <!-- TAB 3: Браузер -->
                                     <StackPanel Visibility="{Binding SelectedSettingsTab, Converter={StaticResource EqualityToVis}, ConverterParameter=3}">
                                         <!-- Live Browser Tabs Orientation Preview -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <DockPanel Margin="0,0,0,8">
-                                                    <TextBlock Text="ПРЕДПРОСМОТР ВКЛАДОК БРАУЗЕРА" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding SelectedSearchEngine}" DockPanel.Dock="Right" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                                    <TextBlock Text="Предпросмотр вкладок браузера" Style="{StaticResource MobileCardTitle}" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                                                    <TextBlock Text="{Binding SelectedSearchEngine}" DockPanel.Dock="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                                 </DockPanel>
                                                 <Border Height="96" CornerRadius="14" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="8">
                                                     <Grid>
@@ -1059,196 +1437,355 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="16" Padding="14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <TextBlock Text="ВСТРОЕННЫЙ БРАУЗЕР" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Открывать веб-ссылки во встроенном окне" IsChecked="{Binding UseInternalBrowser, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                                        <TextBlock Text="Позволяет безопасно просматривать ссылки прямо в мессенджере без перехода в сторонние браузеры."
-                                                   FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="24,0,0,14" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Встроенный браузер и поиск" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,8"/>
+                                                <CheckBox Content="Открывать веб-ссылки во встроенном окне" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding UseInternalBrowser, Mode=TwoWay}"/>
+                                                <TextBlock Text="Позволяет безопасно просматривать ссылки прямо в мессенджере без перехода в сторонние браузеры."
+                                                           FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,12" TextWrapping="Wrap"/>
 
-                                        <TextBlock Text="ПОИСКОВАЯ СИСТЕМА" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                                        <TextBlock Text="Поисковая система по умолчанию:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
-                                        <ComboBox ItemsSource="{Binding SearchEngines}" SelectedItem="{Binding SelectedSearchEngine}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource CardBrush}"
-                                                  BorderBrush="{DynamicResource BorderBrush}" Padding="8,5" Margin="0,0,0,16"/>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,12"/>
 
-                                        <TextBlock Text="ВКЛАДКИ И ИНТЕРФЕЙС" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Вертикальное расположение вкладок (слева)" IsChecked="{Binding Settings.BrowserVerticalTabs, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                                        <TextBlock Text="Вкладки сворачиваются в компактные иконки сайтов слева и плавно раскрываются при наведении курсора."
-                                                   FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="24,0,0,14" TextWrapping="Wrap"/>
-
-                                        <TextBlock Text="ВЕБ-ДВИЖОК И БЕЗОПАСНОСТЬ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Включить поддержку JavaScript" IsChecked="{Binding Settings.BrowserEnableJs, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Разрешить файлы Cookies и кэширование" IsChecked="{Binding Settings.BrowserEnableCookies, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
-                                        <CheckBox Content="Режим настольного ПК по умолчанию (Desktop Mode)" IsChecked="{Binding Settings.BrowserDesktopMode, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,16"/>
-
-                                        <TextBlock Text="ОЧИСТКА ДАННЫХ БРАУЗЕРА" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
-                                        <Button Content="Очистить кэш и cookies" Command="{Binding ClearBrowserCacheCommand}"
-                                                Style="{StaticResource ModernButton}" Padding="12,6" HorizontalAlignment="Left"/>
+                                                <TextBlock Text="Поисковая система по умолчанию" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                                                <ComboBox ItemsSource="{Binding SearchEngines}" SelectedItem="{Binding SelectedSearchEngine}"
+                                                          Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource SurfaceBrush}"
+                                                          BorderBrush="{DynamicResource BorderBrush}" Padding="10,7"/>
                                             </StackPanel>
                                         </Border>
+
+                                        <Border Style="{StaticResource MobileSettingsCard}">
+                                            <StackPanel>
+                                                <TextBlock Text="Вкладки и движок" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,8"/>
+                                                <CheckBox Content="Вертикальное расположение вкладок (слева)" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.BrowserVerticalTabs, Mode=TwoWay}"/>
+                                                <TextBlock Text="Вкладки сворачиваются в компактные иконки сайтов слева и плавно раскрываются при наведении курсора."
+                                                           FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,10" TextWrapping="Wrap"/>
+
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,2,0,8"/>
+
+                                                <CheckBox Content="Включить поддержку JavaScript" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.BrowserEnableJs, Mode=TwoWay}"/>
+                                                <CheckBox Content="Разрешить файлы Cookies и кэширование" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.BrowserEnableCookies, Mode=TwoWay}"/>
+                                                <CheckBox Content="Режим настольного ПК по умолчанию (Desktop Mode)" Style="{StaticResource M3ESwitchStyle}" IsChecked="{Binding Settings.BrowserDesktopMode, Mode=TwoWay}"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Danger Action Card (Mobile layoutClearBrowserCache style) -->
+                                        <Button Command="{Binding ClearBrowserCacheCommand}" Margin="0" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="24" Padding="18,14" SnapsToDevicePixels="True">
+                                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Button.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="14" Background="#22EF4444" Margin="0,0,14,0">
+                                                    <iconPacks:PackIconLucide Kind="Trash2" Width="18" Height="18" Foreground="#EF4444" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Очистить кэш и cookies" FontSize="14.5" FontWeight="SemiBold" Foreground="#EF4444"/>
+                                                    <TextBlock Text="Удалить временные файлы и сессии встроенного браузера" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </StackPanel>
+                                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Button>
                                     </StackPanel>
 
                                     <!-- TAB 4: Данные и память -->
                                     <StackPanel Visibility="{Binding SelectedSettingsTab, Converter={StaticResource EqualityToVis}, ConverterParameter=4}">
-                                        <TextBlock Text="ПАМЯТЬ И ХРАНИЛИЩЕ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
+                                        <!-- Mobile-style Storage Hero Card -->
+                                        <Border Style="{StaticResource MobileSettingsCard}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Text="Память и хранилище" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="{Binding StorageTotalText}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="Фото, видео, аудио и документы в локальном контейнере"
+                                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Width="52" Height="52" CornerRadius="18" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                    <iconPacks:PackIconLucide Kind="HardDrive" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
 
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <DockPanel Margin="0,0,0,4">
-                                                    <TextBlock Text="Всего занято:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                                    <TextBlock Text="{Binding StorageTotalText}" DockPanel.Dock="Right" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                                                <DockPanel Margin="0,0,0,12">
+                                                    <TextBlock Text="Категории данных для очистки" Style="{StaticResource MobileCardTitle}" VerticalAlignment="Center"/>
+                                                    <Button Content="Выбрать / Снять всё" Command="{Binding ToggleSelectAllStorageCommand}"
+                                                            Style="{StaticResource ModernButton}" DockPanel.Dock="Right" Padding="10,5" FontSize="11.5"/>
                                                 </DockPanel>
-                                                <TextBlock Text="Все фото, видео, аудио и документы сохраняются в локальном контейнере приложения."
-                                                           FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+
+                                                <DockPanel Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding StoragePhotosText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStoragePhotos, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="Фотографии"/>
+                                                </DockPanel>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                                                <DockPanel Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding StorageVideosText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStorageVideos, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="Видеозаписи и видеозаметки"/>
+                                                </DockPanel>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                                                <DockPanel Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding StorageAudioText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStorageAudio, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="Аудио и голосовые сообщения"/>
+                                                </DockPanel>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                                                <DockPanel Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding StorageGifsText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStorageGifs, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="GIF-анимации"/>
+                                                </DockPanel>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                                                <DockPanel Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding StorageFilesText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStorageFiles, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="Файлы и документы"/>
+                                                </DockPanel>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                                                <DockPanel Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding StorageAvatarsText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStorageAvatars, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="Кэш аватаров собеседников"/>
+                                                </DockPanel>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                                                <DockPanel Margin="0,0,0,12">
+                                                    <TextBlock Text="{Binding StorageCacheText}" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                    <CheckBox IsChecked="{Binding CbStorageCache, Mode=TwoWay}" Style="{StaticResource M3ESwitchStyle}" Content="Временный кэш приложения"/>
+                                                </DockPanel>
+
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="{Binding ClearSelectedStorageText}" Command="{Binding ClearSelectedStorageCommand}"
+                                                            Style="{StaticResource AccentButton}" Padding="16,9" Margin="0,0,8,0"/>
+                                                    <Button Content="Открыть папку данных" Command="{Binding OpenStorageFolderCommand}"
+                                                            Style="{StaticResource ModernButton}" Padding="14,9"/>
+                                                </StackPanel>
                                             </StackPanel>
                                         </Border>
 
-                                        <DockPanel Margin="0,0,0,8">
-                                            <TextBlock Text="КАТЕГОРИИ ДАННЫХ ДЛЯ ОЧИСТКИ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                                            <Button Content="Выбрать / Снять всё" Command="{Binding ToggleSelectAllStorageCommand}"
-                                                    Style="{StaticResource ModernButton}" DockPanel.Dock="Right" Padding="8,3" FontSize="11"/>
-                                        </DockPanel>
-
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <DockPanel Margin="0,2,0,4">
-                                                    <CheckBox IsChecked="{Binding CbStoragePhotos, Mode=TwoWay}" Content="Фотографии"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StoragePhotosText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
-
-                                                <DockPanel Margin="0,2,0,4">
-                                                    <CheckBox IsChecked="{Binding CbStorageVideos, Mode=TwoWay}" Content="Видеозаписи и видеозаметки"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StorageVideosText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
-
-                                                <DockPanel Margin="0,2,0,4">
-                                                    <CheckBox IsChecked="{Binding CbStorageAudio, Mode=TwoWay}" Content="Аудио и голосовые сообщения"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StorageAudioText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
-
-                                                <DockPanel Margin="0,2,0,4">
-                                                    <CheckBox IsChecked="{Binding CbStorageGifs, Mode=TwoWay}" Content="GIF-анимации"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StorageGifsText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
-
-                                                <DockPanel Margin="0,2,0,4">
-                                                    <CheckBox IsChecked="{Binding CbStorageFiles, Mode=TwoWay}" Content="Файлы и документы"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StorageFilesText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
-
-                                                <DockPanel Margin="0,2,0,4">
-                                                    <CheckBox IsChecked="{Binding CbStorageAvatars, Mode=TwoWay}" Content="Кэш аватаров собеседников"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StorageAvatarsText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
-
-                                                <DockPanel Margin="0,2,0,2">
-                                                    <CheckBox IsChecked="{Binding CbStorageCache, Mode=TwoWay}" Content="Временный кэш приложения"
-                                                              Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding StorageCacheText}" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                                </DockPanel>
+                                                <TextBlock Text="Безопасность и конфиденциальность" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,6"/>
+                                                <CheckBox Content="Запретить снимок или съемку мессенджера"
+                                                          Style="{StaticResource M3ESwitchStyle}"
+                                                          IsChecked="{Binding Settings.EnableScreenshotProtection, Mode=TwoWay}"/>
+                                                <TextBlock Text="Блокирует создание скриншотов, запись экрана и захват окна мессенджера сторонними программами (Windows Display Affinity)."
+                                                           FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Border>
 
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                            <Button Content="{Binding ClearSelectedStorageText}" Command="{Binding ClearSelectedStorageCommand}"
-                                                    Style="{StaticResource ModernButton}" Padding="12,6" Margin="0,0,8,0"/>
-                                            <Button Content="Открыть папку данных" Command="{Binding OpenStorageFolderCommand}"
-                                                    Style="{StaticResource ModernButton}" Padding="12,6"/>
-                                        </StackPanel>
-
-                                        <TextBlock Text="УПРАВЛЕНИЕ ИСТОРИЕЙ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                                        <Button Content="Удалить историю всех чатов" Command="{Binding ClearAllChatsCommand}"
-                                                Style="{StaticResource ModernButton}" Foreground="#FF6B6B" Padding="12,6" Margin="0,0,0,4" HorizontalAlignment="Left"/>
-                                        <TextBlock Text="Безвозвратно удаляет локальную базу сообщений и кэш контактов."
-                                                   FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,16"/>
-
-                                        <TextBlock Text="БЕЗОПАСНОСТЬ И КОНФИДЕНЦИАЛЬНОСТЬ" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                                        <CheckBox Content="Запретить снимок или съемку мессенджера"
-                                                  IsChecked="{Binding Settings.EnableScreenshotProtection, Mode=TwoWay}"
-                                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                                        <TextBlock Text="Блокирует создание скриншотов, запись экрана и захват окна мессенджера сторонними программами (Windows Display Affinity)."
-                                                   FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                        <!-- Danger Action Card: Clear All Chats -->
+                                        <Button Command="{Binding ClearAllChatsCommand}" Margin="0" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="24" Padding="18,14" SnapsToDevicePixels="True">
+                                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Button.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="14" Background="#22EF4444" Margin="0,0,14,0">
+                                                    <iconPacks:PackIconLucide Kind="Trash2" Width="18" Height="18" Foreground="#EF4444" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Удалить историю всех чатов" FontSize="14.5" FontWeight="SemiBold" Foreground="#EF4444"/>
+                                                    <TextBlock Text="Безвозвратно удаляет локальную базу сообщений и кэш контактов" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </StackPanel>
+                                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Button>
                                     </StackPanel>
 
                                     <!-- TAB 5: Информация (Android Parity) -->
                                     <StackPanel Visibility="{Binding SelectedSettingsTab, Converter={StaticResource EqualityToVis}, ConverterParameter=5}">
-                                        <StackPanel HorizontalAlignment="Center" Margin="0,4,0,12">
-                                            <Border Width="52" Height="52" CornerRadius="26" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,6" HorizontalAlignment="Center">
-                                                <Image Source="../Assets/prime_logo_app.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                            </Border>
-                                            <TextBlock Text="Prime Desktop" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="Версия 0.4 Desk (Windows x64)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-                                            <TextBlock Text="Автономная связь без посредников" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-                                        </StackPanel>
-
-                                        <!-- Card 1: Исходный код -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,8">
-                                            <DockPanel>
-                                                <Button Content="Открыть GitHub" Command="{Binding OpenGithubCommand}"
-                                                        Style="{StaticResource ModernButton}" DockPanel.Dock="Right" Padding="10,5" FontSize="11"/>
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="Исходный код" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
-                                                    <TextBlock Text="Репозиторий мессенджера на GitHub" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                                </StackPanel>
-                                            </DockPanel>
+                                        <Border Style="{StaticResource MobileSettingsCard}" Padding="20">
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <Border Width="64" Height="64" CornerRadius="22" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,10" HorizontalAlignment="Center">
+                                                    <Image Source="../Assets/prime_logo_app.png" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Border>
+                                                <TextBlock Text="Prime Desktop" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                                <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10,4" Margin="0,6,0,6" HorizontalAlignment="Center">
+                                                    <TextBlock Text="Версия 0.4 Patch 1 · Windows x64" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                                </Border>
+                                                <TextBlock Text="Автономная связь без посредников" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
                                         </Border>
 
-                                        <!-- Card 2: Сообщить о проблеме -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,8">
-                                            <DockPanel>
-                                                <Button Content="Проверить обновления" Command="{Binding CheckUpdatesCommand}"
-                                                        Style="{StaticResource ModernButton}" DockPanel.Dock="Right" Padding="10,5" FontSize="11"/>
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="Сообщить о проблеме" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
-                                                    <TextBlock Text="Prime Messenger v0.4 Desk" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <!-- Segmented Action Cards: Исходный код & Сообщить о проблеме -->
+                                        <Button Command="{Binding OpenGithubCommand}" Margin="0,0,0,4" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="24,24,10,10" Padding="18,14" SnapsToDevicePixels="True">
+                                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Button.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,14,0">
+                                                    <iconPacks:PackIconLucide Kind="Code" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Исходный код" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="Репозиторий мессенджера на GitHub" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                 </StackPanel>
-                                            </DockPanel>
-                                        </Border>
+                                                <iconPacks:PackIconLucide Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Button>
+
+                                        <Button Command="{Binding CheckUpdatesCommand}" Margin="0,0,0,12" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SettingsNavTabButton}">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10,10,24,24" Padding="18,14" SnapsToDevicePixels="True">
+                                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Button.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,14,0">
+                                                    <iconPacks:PackIconLucide Kind="RefreshCw" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Обновления и диагностика" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="{Binding UpdateCheckStatusText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}">
+                                                        <Button Content="{Binding AvailableUpdateVersion, StringFormat='Установить {0}'}"
+                                                                Command="{Binding InstallUpdateCommand}" Style="{StaticResource AccentButton}"
+                                                                Padding="12,5" FontSize="11.5"
+                                                                Visibility="{Binding IsUpdatingApp, Converter={StaticResource InverseBoolToVis}}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Visibility="{Binding IsUpdatingApp, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                                        <DockPanel LastChildFill="False" Margin="0,0,0,4">
+                                                            <TextBlock Text="Загрузка..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" DockPanel.Dock="Left"/>
+                                                            <TextBlock Text="{Binding UpdateDownloadPercentText}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" DockPanel.Dock="Right"/>
+                                                        </DockPanel>
+                                                        <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding UpdateDownloadProgress, Mode=OneWay}"
+                                                                     Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" BorderThickness="0"
+                                                                     Margin="0,0,0,6"/>
+                                                        <Button Content="Остановить" Command="{Binding CancelUpdateCommand}"
+                                                                Style="{StaticResource ModernButton}" Padding="10,4" FontSize="11" HorizontalAlignment="Left"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Content="Проверить" Command="{Binding CheckUpdatesCommand}"
+                                                        Style="{StaticResource ModernButton}" Padding="12,6" FontSize="11.5" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            </Grid>
+                                        </Button>
 
                                         <!-- Card 3: Благодарности (cardThanks) -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,8">
+                                        <Border Style="{StaticResource MobileSettingsCard}">
                                             <StackPanel>
-                                                <DockPanel Margin="0,0,0,6">
-                                                    <TextBlock Text="Благодарности" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                                                    <Button Content="{Binding ThanksHeartCount, StringFormat='Поддержать проект ({0})'}"
-                                                            Command="{Binding SendHeartCommand}" ToolTip="Отправить благодарность"
-                                                            Style="{StaticResource ModernButton}" Foreground="#FF2A55" DockPanel.Dock="Right" Padding="10,4" FontSize="11" FontWeight="Bold"/>
+                                                <DockPanel Margin="0,0,0,8">
+                                                    <TextBlock Text="Благодарности" Style="{StaticResource MobileCardTitle}" VerticalAlignment="Center"/>
+                                                    <Button Command="{Binding SendHeartCommand}" ToolTip="Отправить благодарность"
+                                                            Style="{StaticResource ModernButton}" Background="#1AFF2A55" BorderThickness="0" Foreground="#FF2A55" DockPanel.Dock="Right" Padding="12,5" FontSize="12" FontWeight="SemiBold">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <iconPacks:PackIconLucide Kind="Heart" Width="13" Height="13" Foreground="#FF2A55" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding ThanksHeartCount, StringFormat='Поддержать ({0})'}" Foreground="#FF2A55" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Button>
                                                 </DockPanel>
-                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,2,0,6"/>
-                                                <DockPanel Margin="0,2,0,2">
-                                                    <TextBlock Text="Главный разработчик: " FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,2,0,10"/>
+                                                <DockPanel Margin="0,2,0,4">
+                                                    <TextBlock Text="Главный разработчик: " FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                                     <Button Content="Vaniahorosh" Command="{Binding OpenDevGithubCommand}"
-                                                            Style="{StaticResource ModernButton}" Padding="4,1" Margin="2,0,0,0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                                                            Style="{StaticResource ModernButton}" Padding="8,2" Margin="4,0,0,0" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                                                 </DockPanel>
-                                                <TextBlock Text="Помощник программиста: Gemini, Claude code" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,2"/>
-                                                <TextBlock Text="Автор идеи: Иван" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                                <TextBlock Text="Помощник программиста: Gemini, Claude code" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,2"/>
+                                                <TextBlock Text="Автор идеи: Иван" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Border>
 
                                         <!-- Card 4: Протокол и безопасность -->
-                                        <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Padding="10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                            <StackPanel>
-                                                <TextBlock Text="ПРОТОКОЛ И СОВМЕСТИМОСТЬ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,2"/>
-                                                <TextBlock Text="Аппаратное локальное шифрование AES-256-GCM. Полная совместимость с мобильной версией Prime Messenger."
-                                                           FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
-                                            </StackPanel>
+                                        <Border Style="{StaticResource MobileSettingsCard}" Margin="0">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
+                                                    <iconPacks:PackIconLucide Kind="Lock" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="Протокол и совместимость" Style="{StaticResource MobileCardTitle}" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="Аппаратное локальное шифрование AES-256-GCM. Полная совместимость с мобильной версией Prime Messenger."
+                                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Grid>
                                         </Border>
                                     </StackPanel>
                                 </Grid>
-                            </ScrollViewer>
-                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- Bottom Actions Bar -->

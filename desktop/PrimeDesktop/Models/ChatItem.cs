@@ -84,6 +84,12 @@ public class ChatItem : INotifyPropertyChanged
 
     public bool IsBluetoothDevice { get; set; } = true;
 
+    public bool IsNotesChat =>
+        string.Equals(Id, "local_notes", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(PeerId, "peer_prime_notes", StringComparison.OrdinalIgnoreCase);
+
+    public bool IsNotNotesChat => !IsNotesChat;
+
     public string? AvatarPath
     {
         get => _avatarPath;
@@ -481,6 +487,7 @@ public class ChatItem : INotifyPropertyChanged
     {
         get
         {
+            if (IsNotesChat) return string.Empty;
             if (!string.IsNullOrEmpty(ActivityState) && !ActivityState.Equals("IDLE", StringComparison.OrdinalIgnoreCase))
             {
                 var upper = ActivityState.ToUpperInvariant();
@@ -535,7 +542,7 @@ public class ChatItem : INotifyPropertyChanged
     }
 
     [JsonIgnore]
-    public bool IsOnlineIndicatorVisible => ConnectionState == DeviceConnectionState.Connected;
+    public bool IsOnlineIndicatorVisible => !IsNotesChat && ConnectionState == DeviceConnectionState.Connected;
 
     public bool IsMuted
     {
@@ -666,7 +673,7 @@ public class ChatItem : INotifyPropertyChanged
     public bool IsMobilePlatform => _clientPlatform.Equals("android", StringComparison.OrdinalIgnoreCase) || _clientPlatform.Equals("mobile", StringComparison.OrdinalIgnoreCase);
 
     [JsonIgnore]
-    public bool HasPlatformBadge => IsDesktopPlatform || IsMobilePlatform;
+    public bool HasPlatformBadge => !IsNotesChat && (IsDesktopPlatform || IsMobilePlatform);
 
     [JsonIgnore]
     public string PlatformDisplayName => IsDesktopPlatform ? "Prime Desktop (ПК)" : (IsMobilePlatform ? "Prime Messenger (Android)" : "Prime Client");

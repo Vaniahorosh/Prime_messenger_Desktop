@@ -185,9 +185,10 @@ public partial class MainWindow : Window
             }
         };
 
-        if (MessagesScrollViewer != null)
+        if (MessagesItemsControl != null)
         {
-            MessagesScrollViewer.ScrollChanged += MessagesScrollViewer_ScrollChanged;
+            MessagesItemsControl.AddHandler(System.Windows.Controls.ScrollViewer.ScrollChangedEvent,
+                new System.Windows.Controls.ScrollChangedEventHandler(MessagesScrollViewer_ScrollChanged));
         }
         Loaded += (s, e) =>
         {
@@ -195,6 +196,7 @@ public partial class MainWindow : Window
             ThemeManager.ApplyWindowDwm(this);
             if (DataContext is MainViewModel vm)
             {
+                vm.RequestScrollToMessage += msgId => ScrollToMessageById(msgId);
                 if (vm.Settings.EnableScreenshotProtection)
                 {
                     SecurityManager.SetScreenshotProtection(this, true);
@@ -203,6 +205,13 @@ public partial class MainWindow : Window
                 {
                     if (args.PropertyName == nameof(MainViewModel.IsMediaDrawerOpen))
                     {
+                        if (vm.IsCompactWindow)
+                        {
+                            UpdateResponsiveLayout(ActualWidth);
+                            if (vm.IsMediaDrawerOpen) PlayPaneTransition(DrawerBorder, DrawerSlide, 24);
+                            else PlayPaneTransition(ChatViewGrid, ChatViewSlide, -20);
+                            return;
+                        }
                         if (!vm.IsMediaDrawerOpen)
                         {
                             ColDrawer.MinWidth = 0;
@@ -221,6 +230,7 @@ public partial class MainWindow : Window
                             {
                                 ColDrawer.Width = new GridLength(440);
                             }
+                            PlayPaneTransition(DrawerBorder, DrawerSlide, 24);
                         }
                     }
                     else if (args.PropertyName == nameof(MainViewModel.IsSidebarRailMode))
@@ -274,6 +284,11 @@ public partial class MainWindow : Window
 
             if (e.Key == Key.Escape)
             {
+                if ((DateTime.UtcNow - Services.WindowManager.LastChildWindowClosedUtc).TotalMilliseconds < 200)
+                {
+                    e.Handled = true;
+                    return;
+                }
                 if (ReactionsFullPopup != null && ReactionsFullPopup.IsOpen)
                 {
                     ReactionsFullPopup.IsOpen = false;
@@ -813,8 +828,9 @@ public partial class MainWindow : Window
                 {
                     Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
                     {
-                        if (MessagesScrollViewer == null) return;
-                        double dist = MessagesScrollViewer.ScrollableHeight - MessagesScrollViewer.VerticalOffset;
+                        var sv = GetMessagesScrollViewer();
+                        if (sv == null) return;
+                        double dist = sv.ScrollableHeight - sv.VerticalOffset;
                         bool isFromMe = false;
                         if (e.NewItems != null && e.NewItems.Count > 0 && e.NewItems[0] is Models.ChatMessage cm)
                         {
@@ -823,7 +839,7 @@ public partial class MainWindow : Window
 
                         if (dist < 150 || isFromMe)
                         {
-                            MessagesScrollViewer.ScrollToBottom();
+                            sv.ScrollToBottom();
                         }
                     });
                 }
@@ -832,21 +848,31 @@ public partial class MainWindow : Window
 
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
             {
-                MessagesScrollViewer?.ScrollToBottom();
+                GetMessagesScrollViewer()?.ScrollToBottom();
             });
         }
     }
 
+    private System.Windows.Controls.ScrollViewer? _messagesScrollViewer;
+    private System.Windows.Controls.ScrollViewer? GetMessagesScrollViewer()
+    {
+        if (_messagesScrollViewer == null && MessagesItemsControl != null)
+        {
+            _messagesScrollViewer = FindVisualChild<System.Windows.Controls.ScrollViewer>(MessagesItemsControl);
+        }
+        return _messagesScrollViewer;
+    }
+
     private void MessagesScrollViewer_ScrollChanged(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
     {
-        if (BtnScrollToBottom == null || MessagesScrollViewer == null) return;
-        double distanceFromBottom = MessagesScrollViewer.ScrollableHeight - MessagesScrollViewer.VerticalOffset;
+        if (BtnScrollToBottom == null) return;
+        double distanceFromBottom = e.ExtentHeight - e.ViewportHeight - e.VerticalOffset;
         BtnScrollToBottom.Visibility = distanceFromBottom > 120 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void BtnScrollToBottom_Click(object sender, RoutedEventArgs e)
     {
-        MessagesScrollViewer?.ScrollToBottom();
+        GetMessagesScrollViewer()?.ScrollToBottom();
     }
 
     private void LinkPreviewCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -895,18 +921,7 @@ public partial class MainWindow : Window
         int index = vm.SelectedChat.Messages.IndexOf(targetMsg);
         if (index < 0) return;
 
-        var vsp = FindVisualChild<System.Windows.Controls.VirtualizingStackPanel>(MessagesItemsControl);
-        if (vsp != null)
-        {
-            var method = typeof(System.Windows.Controls.VirtualizingStackPanel).GetMethod("BringIndexIntoView",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
-            method?.Invoke(vsp, new object[] { index });
-        }
-        else if (MessagesScrollViewer != null && vm.SelectedChat.Messages.Count > 0)
-        {
-            double ratio = (double)index / vm.SelectedChat.Messages.Count;
-            MessagesScrollViewer.ScrollToVerticalOffset(ratio * MessagesScrollViewer.ScrollableHeight);
-        }
+        MessagesItemsControl?.ScrollIntoView(targetMsg);
 
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
         {
@@ -1207,31 +1222,57 @@ public partial class MainWindow : Window
 
         if (isCompact)
         {
-            // Compact mode: show either sidebar or chat, not both
+            // Compact mode: always show full mobile chat list (never 72px rail)
+            if (vm.IsSidebarRailMode) vm.IsSidebarRailMode = false;
+
+            bool wasChatOpen = ColSidebar.Width.Value == 0;
+            // Compact mode: layered single-pane navigation (Chat List -> Chat -> Profile Drawer)
             if (vm.HasSelectedChat)
             {
                 ColSidebar.Width = new GridLength(0);
                 ColSidebar.MinWidth = 0;
                 ColSidebar.MaxWidth = 0;
                 if (ColSplitter1 != null) ColSplitter1.Width = new GridLength(0);
+                if (!wasChatOpen && !vm.IsMediaDrawerOpen) PlayPaneTransition(ChatViewGrid, ChatViewSlide, 24);
+
+                if (ColDrawer != null)
+                {
+                    if (vm.IsMediaDrawerOpen)
+                    {
+                        ColChatView.Width = new GridLength(0);
+                        ColDrawer.Width = new GridLength(1, GridUnitType.Star);
+                        ColDrawer.MinWidth = 0;
+                        ColDrawer.MaxWidth = double.PositiveInfinity;
+                    }
+                    else
+                    {
+                        ColChatView.Width = new GridLength(1, GridUnitType.Star);
+                        ColDrawer.Width = new GridLength(0);
+                        ColDrawer.MinWidth = 0;
+                        ColDrawer.MaxWidth = 0;
+                    }
+                }
             }
             else
             {
                 ColSidebar.Width = new GridLength(1, GridUnitType.Star);
                 ColSidebar.MinWidth = 0;
                 ColSidebar.MaxWidth = double.PositiveInfinity;
+                ColChatView.Width = new GridLength(0);
                 if (ColSplitter1 != null) ColSplitter1.Width = new GridLength(0);
-            }
-
-            // In compact mode, drawer should not exceed remaining width
-            if (ColDrawer != null && vm.IsMediaDrawerOpen)
-            {
-                ColDrawer.MaxWidth = Math.Min(440, Math.Max(260, windowWidth - 60));
+                if (ColDrawer != null)
+                {
+                    ColDrawer.Width = new GridLength(0);
+                    ColDrawer.MinWidth = 0;
+                    ColDrawer.MaxWidth = 0;
+                }
+                if (wasChatOpen) PlayPaneTransition(SidebarBorder, SidebarSlide, -20);
             }
         }
         else
         {
             // Normal desktop mode: wide layout
+            ColChatView.Width = new GridLength(1, GridUnitType.Star);
             ColSidebar.MinWidth = 72;
             ColSidebar.MaxWidth = 400;
 
@@ -1254,5 +1295,14 @@ public partial class MainWindow : Window
                 ColDrawer.MaxWidth = Math.Min(440, Math.Max(280, windowWidth * 0.45));
             }
         }
+    }
+
+    private static void PlayPaneTransition(UIElement? element, System.Windows.Media.TranslateTransform? transform, double fromX)
+    {
+        if (element == null || transform == null) return;
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        var dur = TimeSpan.FromMilliseconds(180);
+        element.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.55, 1.0, dur) { EasingFunction = ease });
+        transform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(fromX, 0, dur) { EasingFunction = ease });
     }
 }

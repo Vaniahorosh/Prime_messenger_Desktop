@@ -63,14 +63,11 @@ namespace PrimeDesktop.Views
             SizeChanged += Window_SizeChanged;
             Closed += Window_Closed;
 
-            PrimeAnimationService.HookBrandTransitions(this, PART_Backdrop);
             SetMediaList(initialPath, items);
         }
 
         private void Window_SourceInitialized(object? sender, EventArgs e)
         {
-            ThemeManager.ApplyGlassToWindow(this);
-            WindowUtils.EnableNativeWindowAnimations(this);
             WindowUtils.EnableWindowMinMaxHook(this);
         }
 
@@ -82,7 +79,14 @@ namespace PrimeDesktop.Views
         private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             SaveWindowPlacement();
+            bool isCompact = ActualWidth < 560;
+            if (SliderVideoProgress != null)
+                SliderVideoProgress.Width = isCompact ? 115 : 260;
+            if (TxtFileName != null)
+                TxtFileName.MaxWidth = isCompact ? Math.Max(120, ActualWidth - 210) : 400;
         }
+
+        private bool _placementApplied = false;
 
         private void ApplySavedWindowPlacement()
         {
@@ -112,15 +116,18 @@ namespace PrimeDesktop.Views
                 {
                     WindowState = WindowState.Normal;
                 }
+                _placementApplied = true;
             }
             catch
             {
                 WindowState = WindowState.Maximized;
+                _placementApplied = true;
             }
         }
 
         private void SaveWindowPlacement()
         {
+            if (!_placementApplied) return;
             try
             {
                 var vm = DataContext as ViewModels.MainViewModel;

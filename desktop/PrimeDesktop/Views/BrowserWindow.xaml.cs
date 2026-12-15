@@ -38,6 +38,7 @@ public partial class BrowserWindow : Window
     private const string DesktopUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
     private static CoreWebView2Environment? _sharedEnvironment;
+    private static Task<CoreWebView2Environment?>? _envInitTask;
 
     private readonly MainViewModel? _vm;
     private bool _isDesktopMode;
@@ -92,6 +93,7 @@ public partial class BrowserWindow : Window
 
     public static void PrewarmEnvironment()
     {
+        _ = GetOrInitEnvironmentAsync();
     }
 
     public BrowserWindow(string? initialUrl = null, MainViewModel? vm = null)
@@ -141,6 +143,8 @@ public partial class BrowserWindow : Window
 
         // Apply tab layout orientation (horizontal vs vertical)
         ApplyTabsOrientation(_vm?.Settings?.BrowserVerticalTabs == true);
+        SizeChanged += (_, _) => UpdateAdaptiveBrowserLayout(ActualWidth);
+        Loaded += (_, _) => UpdateAdaptiveBrowserLayout(ActualWidth);
         System.ComponentModel.PropertyChangedEventHandler? settingsHandler = null;
         if (_vm?.Settings != null)
         {
@@ -185,7 +189,7 @@ public partial class BrowserWindow : Window
         _tabHoverTimer.Tick += TabHoverTimer_Tick;
         Deactivated += (s, e) => CloseTabPreviewPopup();
         LocationChanged += (s, e) => CloseTabPreviewPopup();
-        ThemeManager.ApplyGlassToWindow(this);
+        ThemeManager.ApplyWindowDwm(this);
 
         if (StartScreenContainer != null)
         {
@@ -223,10 +227,14 @@ public partial class BrowserWindow : Window
         }
     }
 
-    private static async Task<CoreWebView2Environment?> GetOrInitEnvironmentAsync()
+    private static Task<CoreWebView2Environment?> GetOrInitEnvironmentAsync()
     {
-        if (_sharedEnvironment != null) return _sharedEnvironment;
+        if (_sharedEnvironment != null) return Task.FromResult<CoreWebView2Environment?>(_sharedEnvironment);
+        return _envInitTask ??= CreateEnvironmentCoreAsync();
+    }
 
+    private static async Task<CoreWebView2Environment?> CreateEnvironmentCoreAsync()
+    {
         try
         {
             string userDataDir = Path.Combine(
@@ -245,6 +253,7 @@ public partial class BrowserWindow : Window
         catch (Exception ex)
         {
             App.Log($"[Browser] Initialize environment error: {ex.Message}");
+            _envInitTask = null;
             return null;
         }
     }
@@ -2875,6 +2884,17 @@ public partial class BrowserWindow : Window
             e.Handled = true;
             return;
         }
+    }
+
+    private void UpdateAdaptiveBrowserLayout(double width)
+    {
+        bool isCompact = width < 640;
+        if (ToolbarRightPanel != null)
+            ToolbarRightPanel.Visibility = isCompact ? Visibility.Collapsed : Visibility.Visible;
+        if (BtnToggleTabOrientation != null)
+            BtnToggleTabOrientation.Visibility = width < 520 ? Visibility.Collapsed : Visibility.Visible;
+        if (TabsAddressBarHost != null)
+            TabsAddressBarHost.MaxWidth = isCompact ? 140 : 420;
     }
 
     private void BtnMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

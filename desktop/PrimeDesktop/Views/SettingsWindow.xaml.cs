@@ -23,10 +23,23 @@ public partial class SettingsWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        ThemeManager.ApplyGlassToWindow(this);
+        ThemeManager.ApplyWindowDwm(this);
+        WindowUtils.EnableNativeWindowAnimations(this);
         WindowUtils.EnableWindowMinMaxHook(this);
         UpdateAdaptiveSettingsLayout(ActualWidth);
-        PlayWindowEntrance();
+        if (SettingsSidebarScroll != null)
+        {
+            SettingsSidebarScroll.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
+                new RoutedEventHandler((_, _) =>
+                {
+                    if (ActualWidth < 720 && !_isCompactDetailOpen)
+                    {
+                        _isCompactDetailOpen = true;
+                        UpdateAdaptiveSettingsLayout(ActualWidth);
+                        PlaySettingsTabTransition();
+                    }
+                }));
+        }
         if (DataContext is MainViewModel vm)
         {
             vm.CaptureSettingsSnapshot();
@@ -70,21 +83,49 @@ public partial class SettingsWindow : Window
         UpdateAdaptiveSettingsLayout(e.NewSize.Width);
     }
 
+    private bool _isCompactDetailOpen = false;
+
+    private void BtnSettingsCompactBack_Click(object sender, RoutedEventArgs e)
+    {
+        _isCompactDetailOpen = false;
+        UpdateAdaptiveSettingsLayout(ActualWidth);
+    }
+
     private void UpdateAdaptiveSettingsLayout(double width)
     {
-        if (ColSettingsSidebar == null || SettingsSidebarScroll == null || CompactSettingsTabsBar == null) return;
+        if (ColSettingsSidebar == null || ColSettingsContent == null || SettingsSidebarScroll == null || CompactSettingsTabsBar == null) return;
         bool isCompact = width < 720;
+        CompactSettingsTabsBar.Visibility = Visibility.Collapsed;
+
         if (isCompact)
         {
-            ColSettingsSidebar.Width = new GridLength(0);
-            SettingsSidebarScroll.Visibility = Visibility.Collapsed;
-            CompactSettingsTabsBar.Visibility = Visibility.Visible;
+            if (_isCompactDetailOpen)
+            {
+                ColSettingsSidebar.Width = new GridLength(0);
+                ColSettingsContent.Width = new GridLength(1, GridUnitType.Star);
+                SettingsSidebarScroll.Visibility = Visibility.Collapsed;
+                if (SettingsContentBorder != null) SettingsContentBorder.Visibility = Visibility.Visible;
+                if (BtnSettingsCompactBack != null) BtnSettingsCompactBack.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ColSettingsSidebar.Width = new GridLength(1, GridUnitType.Star);
+                ColSettingsContent.Width = new GridLength(0);
+                SettingsSidebarScroll.Visibility = Visibility.Visible;
+                SettingsSidebarScroll.Margin = new Thickness(0);
+                if (SettingsContentBorder != null) SettingsContentBorder.Visibility = Visibility.Collapsed;
+                if (BtnSettingsCompactBack != null) BtnSettingsCompactBack.Visibility = Visibility.Collapsed;
+            }
         }
         else
         {
+            _isCompactDetailOpen = false;
             ColSettingsSidebar.Width = new GridLength(270);
+            ColSettingsContent.Width = new GridLength(1, GridUnitType.Star);
             SettingsSidebarScroll.Visibility = Visibility.Visible;
-            CompactSettingsTabsBar.Visibility = Visibility.Collapsed;
+            SettingsSidebarScroll.Margin = new Thickness(0, 0, 14, 0);
+            if (SettingsContentBorder != null) SettingsContentBorder.Visibility = Visibility.Visible;
+            if (BtnSettingsCompactBack != null) BtnSettingsCompactBack.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -194,6 +235,13 @@ public partial class SettingsWindow : Window
     {
         if (e.Key == Key.Escape)
         {
+            if (ActualWidth < 720 && _isCompactDetailOpen)
+            {
+                _isCompactDetailOpen = false;
+                UpdateAdaptiveSettingsLayout(ActualWidth);
+                e.Handled = true;
+                return;
+            }
             CancelAndClose();
             e.Handled = true;
         }
