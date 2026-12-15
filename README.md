@@ -5,7 +5,7 @@
   <p>Нативный P2P-клиент для прямого общения с телефонами Android и ПК по Bluetooth RFCOMM и локальной сети без серверов и интернета</p>
 
   <p>
-    <a href="https://vaniahorosh.github.io/Prime_messenger/?platform=desktop"><strong>Перейти на сайт для ПК — обзор и установка в 1 клик</strong></a>
+    <a href="https://vaniahorosh.github.io/Prime_messenger/?platform=desktop"><strong>Установить Клиент</strong></a>
   </p>
   <p>
     <a href="https://vaniahorosh.github.io/Prime_messenger/?platform=android">Версия для Android</a>
