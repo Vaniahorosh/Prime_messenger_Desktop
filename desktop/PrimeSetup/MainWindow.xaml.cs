@@ -526,34 +526,90 @@ namespace PrimeSetup
             }
         }
 
+        private static bool TryExtractAppendedPayload(string targetDir)
+        {
+            string? exePath = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath)) return false;
+
+            using var fs = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (fs.Length < 20) return false;
+
+            fs.Seek(-20, SeekOrigin.End);
+            using var br = new BinaryReader(fs, System.Text.Encoding.ASCII, leaveOpen: true);
+            long zipOffset = br.ReadInt64();
+            long zipLen = br.ReadInt64();
+            byte[] magic = br.ReadBytes(4);
+            if (magic.Length != 4 || magic[0] != (byte)'P' || magic[1] != (byte)'R' || magic[2] != (byte)'M' || magic[3] != (byte)'Z')
+                return false;
+            if (zipOffset <= 0 || zipLen <= 0 || zipOffset + zipLen > fs.Length - 20)
+                return false;
+
+            string tempZip = Path.Combine(Path.GetTempPath(), $"prime_inst_{Guid.NewGuid():N}.zip");
+            try
+            {
+                fs.Seek(zipOffset, SeekOrigin.Begin);
+                using (var outFs = new FileStream(tempZip, FileMode.Create, FileAccess.Write, FileShare.None, 262144))
+                {
+                    byte[] buf = new byte[262144];
+                    long remaining = zipLen;
+                    while (remaining > 0)
+                    {
+                        int toRead = (int)Math.Min(buf.Length, remaining);
+                        int read = fs.Read(buf, 0, toRead);
+                        if (read <= 0) break;
+                        outFs.Write(buf, 0, read);
+                        remaining -= read;
+                    }
+                }
+                ZipFile.ExtractToDirectory(tempZip, targetDir, overwriteFiles: true);
+                return true;
+            }
+            finally
+            {
+                if (File.Exists(tempZip))
+                {
+                    try { File.Delete(tempZip); } catch { }
+                }
+            }
+        }
+
         private void PerformInstallation()
         {
             KillPrimeProcesses();
             Directory.CreateDirectory(TargetDir);
 
-            var assembly = Assembly.GetExecutingAssembly();
-            string? resourceName = assembly.GetManifestResourceNames()
-                .FirstOrDefault(name => name.EndsWith("app_files.zip", StringComparison.OrdinalIgnoreCase));
+            Dispatcher.Invoke(() => { InstallProgress.Value = 45; StatusTitle.Text = "Подготовка файлов..."; });
 
-            if (!string.IsNullOrEmpty(resourceName))
+            if (TryExtractAppendedPayload(TargetDir))
             {
-                string tempZip = Path.Combine(Path.GetTempPath(), $"prime_inst_{Guid.NewGuid():N}.zip");
-                try
-                {
-                    using (var stream = assembly.GetManifestResourceStream(resourceName)!)
-                    using (var fs = new FileStream(tempZip, FileMode.Create, FileAccess.Write))
-                    {
-                        stream.CopyTo(fs);
-                    }
+                Dispatcher.Invoke(() => { InstallProgress.Value = 65; StatusTitle.Text = "Развертывание программы..."; });
+            }
+            else
+            {
+                var assembly = Assembly.GetExecutingAssembly();
+                string? resourceName = assembly.GetManifestResourceNames()
+                    .FirstOrDefault(name => name.EndsWith("app_files.zip", StringComparison.OrdinalIgnoreCase));
 
-                    Dispatcher.Invoke(() => { InstallProgress.Value = 60; StatusTitle.Text = "Развертывание программы..."; });
-                    ZipFile.ExtractToDirectory(tempZip, TargetDir, overwriteFiles: true);
-                }
-                finally
+                if (!string.IsNullOrEmpty(resourceName))
                 {
-                    if (File.Exists(tempZip))
+                    string tempZip = Path.Combine(Path.GetTempPath(), $"prime_inst_{Guid.NewGuid():N}.zip");
+                    try
                     {
-                        try { File.Delete(tempZip); } catch { }
+                        using (var stream = assembly.GetManifestResourceStream(resourceName)!)
+                        using (var fs = new FileStream(tempZip, FileMode.Create, FileAccess.Write))
+                        {
+                            stream.CopyTo(fs);
+                        }
+
+                        Dispatcher.Invoke(() => { InstallProgress.Value = 60; StatusTitle.Text = "Развертывание программы..."; });
+                        ZipFile.ExtractToDirectory(tempZip, TargetDir, overwriteFiles: true);
+                    }
+                    finally
+                    {
+                        if (File.Exists(tempZip))
+                        {
+                            try { File.Delete(tempZip); } catch { }
+                        }
                     }
                 }
             }

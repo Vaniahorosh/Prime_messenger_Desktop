@@ -117,7 +117,10 @@ public partial class MainWindow : Window
         SizeChanged += MainWindow_SizeChanged;
         Loaded += MainWindow_Loaded;
 
-        TrayService = new SystemTrayService(this);
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            TrayService = new SystemTrayService(this);
+        });
         if (MsgInputTextBox != null)
         {
             DataObject.AddPastingHandler(MsgInputTextBox, OnMsgInputTextBoxPasting);

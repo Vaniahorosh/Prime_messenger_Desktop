@@ -17,7 +17,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\prime.ico</ApplicationIcon>
     
-    <!-- Self-contained single-file configuration ensuring native WPF binaries are bundled -->
+    <!-- Self-contained single-file configuration: compressed runtime + trailing payload for compact download -->
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
@@ -25,7 +25,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Payload\**" />
     <Resource Include="Assets\*.png" />
     <Resource Include="Assets\*.jpg" />
     <Resource Include="Assets\*.ico" />

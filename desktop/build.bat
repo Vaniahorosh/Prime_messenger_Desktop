@@ -33,21 +33,33 @@ if exist "%ROOT%PrimeNative\target\release\prime_native.dll" (
 
 cd /d "%ROOT%PrimeDesktop"
 echo.
-echo [2/3] Building PrimeDesktop Release (Portable)...
+echo [2/3] Building PrimeDesktop Release (Installer ReadyToRun + Portable)...
 taskkill /F /IM PrimeDesktop.exe >nul 2>nul
 taskkill /F /IM msedgewebview2.exe >nul 2>nul
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "%ROOT%bin\Release"
+if exist "%ROOT%bin\Release" rd /s /q "%ROOT%bin\Release"
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o "%ROOT%bin\Release"
 
 if %ERRORLEVEL% neq 0 (
-    echo [ERROR] PrimeDesktop build failed.
+    echo [ERROR] PrimeDesktop Installer payload build failed.
     exit /b 1
 )
 
-if not exist "%ROOT%bin\Portable" mkdir "%ROOT%bin\Portable"
-copy /y "%ROOT%bin\Release\PrimeDesktop.exe" "%ROOT%bin\Portable\PrimeDesktop.exe" >nul
+if exist "%ROOT%PrimeDesktop\prime_native.dll" (
+    copy /y "%ROOT%PrimeDesktop\prime_native.dll" "%ROOT%bin\Release\prime_native.dll" >nul
+)
+
+echo Building PrimeDesktop Single-File Portable...
+if exist "%ROOT%bin\Portable" rd /s /q "%ROOT%bin\Portable"
+mkdir "%ROOT%bin\Portable"
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false -o "%ROOT%bin\Portable"
+
+if %ERRORLEVEL% neq 0 (
+    echo [ERROR] PrimeDesktop Portable build failed.
+    exit /b 1
+)
+
 if exist "%ROOT%PrimeDesktop\prime_native.dll" (
     copy /y "%ROOT%PrimeDesktop\prime_native.dll" "%ROOT%bin\Portable\prime_native.dll" >nul
-    copy /y "%ROOT%PrimeDesktop\prime_native.dll" "%ROOT%bin\Release\prime_native.dll" >nul
 )
 
 echo.
@@ -65,6 +77,12 @@ if exist "%ROOT%bin\Installer" rd /s /q "%ROOT%bin\Installer"
 mkdir "%ROOT%bin\Installer"
 cd /d "%ROOT%PrimeSetup"
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -o "%ROOT%bin\Installer"
+if %ERRORLEVEL% neq 0 (
+    echo [ERROR] PrimeSetup build failed.
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$exe = '%ROOT%bin\Installer\PrimeSetup.exe'; $zip = '%ROOT%PrimeSetup\Payload\app_files.zip'; $fs = [System.IO.File]::Open($exe, 'Append', 'Write'); $offset = $fs.Position; $z = [System.IO.File]::OpenRead($zip); $len = $z.Length; $z.CopyTo($fs); $z.Dispose(); $bw = New-Object System.IO.BinaryWriter($fs); $bw.Write([Int64]$offset); $bw.Write([Int64]$len); $bw.Write([System.Text.Encoding]::ASCII.GetBytes('PRMZ')); $bw.Flush(); $fs.Dispose()"
 
 if %ERRORLEVEL% equ 0 (
     echo.

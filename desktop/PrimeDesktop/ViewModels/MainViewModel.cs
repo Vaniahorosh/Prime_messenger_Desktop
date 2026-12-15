@@ -3597,7 +3597,18 @@ public class MainViewModel : ViewModelBase
         _companionService.ErrorOccurred += OnNetworkError;
         _companionService.TransferProgressChanged += OnTransferProgressChanged;
 
-        _ = InitializeAsync();
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher != null)
+        {
+            dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+            {
+                _ = InitializeAsync();
+            });
+        }
+        else
+        {
+            _ = InitializeAsync();
+        }
 
     }
 
