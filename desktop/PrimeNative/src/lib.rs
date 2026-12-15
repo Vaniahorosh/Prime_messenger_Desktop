@@ -10,7 +10,7 @@ use anonymizer::{get_opaque_peer_id, is_hardware_identifier};
 use crypto::PrimeCrypto;
 use protocol::PrimeProtocol;
 
-static VERSION: &str = "1.1.0-rust-native\0";
+static VERSION: &str = "1.2.0-rust-native\0";
 
 /// Returns native core version string
 #[no_mangle]

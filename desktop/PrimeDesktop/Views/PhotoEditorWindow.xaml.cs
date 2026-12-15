@@ -25,6 +25,12 @@ public partial class PhotoEditorWindow : Window
         InitializeComponent();
         _sourcePath = imagePath;
         Loaded += OnWindowLoaded;
+        Closed += (s, e) =>
+        {
+            _originalBitmap = null;
+            if (TargetImage != null) TargetImage.Source = null;
+            DrawingCanvas?.Strokes?.Clear();
+        };
         PrimeAnimationService.HookBrandTransitions(this, RootEditorGrid);
     }
 

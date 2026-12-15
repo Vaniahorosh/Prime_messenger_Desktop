@@ -243,6 +243,7 @@ dependencies = [
  "aes-gcm",
  "blake3",
  "byteorder",
+ "getrandom",
  "regex",
  "sha2",
 ]

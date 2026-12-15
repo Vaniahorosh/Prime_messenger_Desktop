@@ -11,7 +11,7 @@
         xmlns:emoji="clr-namespace:Emoji.Wpf;assembly=Emoji.Wpf"
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
 
-        Title="Prime Desktop" Icon="Assets/prime.ico" Height="720" Width="1100"
+        Title="{Binding WindowTitle}" Icon="Assets/prime.ico" Height="720" Width="1100"
 
         MinHeight="400" MinWidth="440"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
@@ -42,7 +42,44 @@
 
     <Window.Resources>
 
+        <Style x:Key="FilterChipButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ChipBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="True">
+                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:M3EShapeToGeometryConverter x:Key="M3EShapeConverter"/>
 
         <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True"/>
 
@@ -166,11 +203,12 @@
             <!-- App Title & Official Prime Logo -->
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-
                 <Image Source="Assets/prime_logo_app.png" Width="22" Height="22" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-
-                <TextBlock Text="ПРАЙМ" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13" FontWeight="Bold"/>
-
+                <TextBlock Text="ПРАЙМ" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                <Border Background="{DynamicResource AccentBrush}" CornerRadius="9" MinWidth="18" Height="18" Padding="5,0" Margin="8,0,0,0"
+                        VerticalAlignment="Center" Visibility="{Binding HasTotalUnread, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding TotalUnreadCount}" Foreground="White" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
             </StackPanel>
 
 
@@ -282,7 +320,7 @@
                     <!-- Header with Frosted Glass Profile Bar & Morphing Search Bar (Floats over chats) -->
                     <Border Grid.Row="0" Panel.ZIndex="10" VerticalAlignment="Top" Margin="10,10,10,8" Height="48" CornerRadius="18"
                             Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
-                            Padding="6,4"
+                            Padding="6,4" CacheMode="BitmapCache"
                             Visibility="{Binding IsSidebarRailMode, Converter={StaticResource InverseBoolToVis}}">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.45" Color="#000000"/>
@@ -310,7 +348,7 @@
                                     <Border Width="38" Height="38" CornerRadius="{Binding AvatarCornerRadius}" 
                                             Background="{DynamicResource AccentBrush}" BorderBrush="{DynamicResource BorderBrush}" 
                                             BorderThickness="1">
-                                        <Grid>
+                                    <Grid>
                                             <TextBlock Text="{Binding Settings.MyDisplayName, Converter={StaticResource InitialsConverter}}"
                                                        Foreground="White" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Visibility="{Binding Settings.MyAvatarPath, Converter={StaticResource NullToVis}}"/>
@@ -334,7 +372,7 @@
                             <!-- Search Morph Bar (Anchored at Right, expands from 34px to full width) -->
                             <Border x:Name="SearchMorphContainer" HorizontalAlignment="Right" VerticalAlignment="Center" 
                                     Height="36" Width="34" CornerRadius="18"
-                                    Background="#E61A2534" BorderBrush="#3D5573" BorderThickness="1"
+                                    Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                     ClipToBounds="True">
                                 <Grid>
                                     <!-- Collapsed Button State: Click to expand -->
@@ -390,10 +428,46 @@
                         </Grid>
                     </Border>
 
+                    <!-- Chat Filter Chips (All / Online / Unread / Archive) -->
+                    <ScrollViewer Grid.Row="0" Panel.ZIndex="9" VerticalAlignment="Top" Margin="10,64,10,0" Height="30"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                  Visibility="{Binding IsSidebarRailMode, Converter={StaticResource InverseBoolToVis}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource FilterChipButton}" Content="Все"
+                                    Tag="{Binding IsFilterAll}"
+                                    Command="{Binding SetChatFilterCommand}" CommandParameter="All"/>
+                            <Button Style="{StaticResource FilterChipButton}" Content="Онлайн"
+                                    Tag="{Binding IsFilterOnline}"
+                                    Command="{Binding SetChatFilterCommand}" CommandParameter="Online"/>
+                            <Button Style="{StaticResource FilterChipButton}" Content="Непроч."
+                                    Tag="{Binding IsFilterUnread}"
+                                    Command="{Binding SetChatFilterCommand}" CommandParameter="Unread"/>
+                            <Button Style="{StaticResource FilterChipButton}"
+                                    Tag="{Binding IsFilterArchive}"
+                                    Command="{Binding SetChatFilterCommand}" CommandParameter="Archive"
+                                    Visibility="{Binding HasArchivedChats, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Архив"/>
+                                    <TextBlock Text="{Binding ArchivedChatsCount, StringFormat=' ({0})'}" Opacity="0.8"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </ScrollViewer>
+
                     <!-- Chats List (Scrolls smoothly underneath the frosted glass profile capsule) -->
-                    <ListBox Grid.Row="0" Grid.RowSpan="2" Padding="0,66,0,8" ItemsSource="{Binding FilteredChats}" SelectedItem="{Binding SelectedChat}"
+                    <ListBox Grid.Row="0" Grid.RowSpan="2" ItemsSource="{Binding FilteredChats}" SelectedItem="{Binding SelectedChat}"
                              Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch">
+                        <ListBox.Style>
+                            <Style TargetType="ListBox">
+                                <Setter Property="Padding" Value="0,100,0,8"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSidebarRailMode}" Value="True">
+                                        <Setter Property="Padding" Value="0,66,0,8"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.Style>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -413,7 +487,7 @@
 
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border CornerRadius="10" Background="Transparent"
+                                <Border CornerRadius="16" Background="Transparent"
                                         ToolTip="{Binding DisplayName}"
                                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                                     <Border.Style>
@@ -436,7 +510,44 @@
 
                                     <Border.ContextMenu>
                                         <ContextMenu Style="{StaticResource ModernContextMenu}">
-                                            <MenuItem Header="Отключить уведомления"
+                                            <MenuItem Header="Закрепить чат"
+                                                      Style="{StaticResource ModernMenuItem}"
+                                                      Command="{Binding PlacementTarget.Tag.TogglePinChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      Visibility="{Binding PlacementTarget.DataContext.IsPinned, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource InverseBoolToVis}}"/>
+                                            <MenuItem Header="Открепить чат"
+                                                      Style="{StaticResource ModernMenuItem}"
+                                                      Command="{Binding PlacementTarget.Tag.TogglePinChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      Visibility="{Binding PlacementTarget.DataContext.IsPinned, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
+                                            <MenuItem Header="В архив"
+                                                      Style="{StaticResource ModernMenuItem}"
+                                                      Command="{Binding PlacementTarget.Tag.ToggleArchiveChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      Visibility="{Binding PlacementTarget.DataContext.IsArchived, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource InverseBoolToVis}}"/>
+                                            <MenuItem Header="Вернуть из архива"
+                                                      Style="{StaticResource ModernMenuItem}"
+                                                      Command="{Binding PlacementTarget.Tag.ToggleArchiveChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      Visibility="{Binding PlacementTarget.DataContext.IsArchived, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
+                                            <Separator Background="#223145" Margin="4,3"/>
+                                            <MenuItem Header="Закрепить чат"
+                                                  Style="{StaticResource ModernMenuItem}"
+                                                  Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
+                                                  Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource InverseBoolToVis}}"/>
+                                        <MenuItem Header="Открепить чат"
+                                                  Style="{StaticResource ModernMenuItem}"
+                                                  Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
+                                                  Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource BoolToVis}}"/>
+                                        <MenuItem Header="В архив"
+                                                  Style="{StaticResource ModernMenuItem}"
+                                                  Command="{Binding ToggleArchiveChatCommand}" CommandParameter="{Binding SelectedChat}"
+                                                  Visibility="{Binding SelectedChat.IsArchived, Converter={StaticResource InverseBoolToVis}}"/>
+                                        <MenuItem Header="Вернуть из архива"
+                                                  Style="{StaticResource ModernMenuItem}"
+                                                  Command="{Binding ToggleArchiveChatCommand}" CommandParameter="{Binding SelectedChat}"
+                                                  Visibility="{Binding SelectedChat.IsArchived, Converter={StaticResource BoolToVis}}"/>
+                                        <MenuItem Header="Отключить уведомления"
                                                       Style="{StaticResource ModernMenuItem}"
                                                       Command="{Binding PlacementTarget.Tag.ToggleMuteChatCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -454,7 +565,7 @@
                                         </ContextMenu>
                                     </Border.ContextMenu>
 
-                                    <Grid>
+                                <Grid>
 
                                         <Grid.ColumnDefinitions>
 
@@ -474,7 +585,7 @@
 
                                             <Border Width="42" Height="42" CornerRadius="{Binding DataContext.AvatarCornerRadius, RelativeSource={RelativeSource AncestorType=Window}}" Background="{DynamicResource CardBrush}">
 
-                                                <Grid>
+                                            <Grid>
 
                                                     <TextBlock Text="{Binding Initials}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
 
@@ -536,6 +647,9 @@
                                         <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                     Visibility="{Binding DataContext.IsSidebarRailMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <iconPacks:PackIconLucide Kind="Pin" Foreground="{DynamicResource AccentBrush}" Width="11" Height="11"
+                                                      Margin="0,0,4,0" VerticalAlignment="Center"
+                                                      Visibility="{Binding IsPinned, Converter={StaticResource BoolToVis}}" ToolTip="Закреплённый чат"/>
                                                 <iconPacks:PackIconLucide Kind="BellOff" Foreground="{StaticResource TextMutedBrush}" Width="11" Height="11"
                                                       Margin="0,0,4,0" VerticalAlignment="Center"
                                                       Visibility="{Binding IsMuted, Converter={StaticResource BoolToVis}}" ToolTip="Уведомления отключены"/>
@@ -558,6 +672,54 @@
                     </ListBox>
 
 
+
+                    <!-- Floating Audio Mini-Player Island (persists across chat switches) -->
+                    <Border Grid.Row="1" Panel.ZIndex="11" VerticalAlignment="Bottom" Margin="10,0,10,8"
+                            CornerRadius="16" Padding="10,8" CacheMode="BitmapCache"
+                            Background="{DynamicResource GlassSurfaceBrush}"
+                            BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
+                            Visibility="{Binding IsMiniPlayerVisible, Converter={StaticResource BoolToVis}}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.4" Color="#000000"/>
+                        </Border.Effect>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" VerticalAlignment="Center">
+                                <Button DockPanel.Dock="Left" Style="{StaticResource ModernButton}"
+                                        Command="{Binding ToggleMiniPlayerPlayCommand}"
+                                        Background="{DynamicResource AccentBrush}" Foreground="White"
+                                        Width="30" Height="30" Padding="0" Margin="0,0,8,0">
+                                <Grid>
+                                        <iconPacks:PackIconLucide Kind="Play" Width="13" Height="13"
+                                                                  Visibility="{Binding ActiveAudioMessage.IsPlaying, Converter={StaticResource InverseBoolToVis}}"/>
+                                        <iconPacks:PackIconLucide Kind="Pause" Width="13" Height="13"
+                                                                  Visibility="{Binding ActiveAudioMessage.IsPlaying, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                </Button>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource ModernButton}" Command="{Binding CycleMiniPlayerSpeedCommand}"
+                                            Content="{Binding ActiveAudioMessage.SpeedText}"
+                                            FontSize="10.5" FontWeight="Bold" Padding="6,3" Margin="4,0,4,0"/>
+                                    <Button Style="{StaticResource ModernButton}" Command="{Binding CloseMiniPlayerCommand}"
+                                            Width="26" Height="26" Padding="0" ToolTip="Остановить">
+                                        <iconPacks:PackIconLucide Kind="X" Width="12" Height="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding MiniPlayerTitle}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                               FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding ActiveAudioMessage.DisplayPlayTime}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontSize="10"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ProgressBar Grid.Row="1" Height="3" Margin="0,6,0,0" Minimum="0" Maximum="1"
+                                         Value="{Binding ActiveAudioMessage.PlaybackProgress, Mode=OneWay}"
+                                         Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BorderBrush}" BorderThickness="0"/>
+                        </Grid>
+                    </Border>
 
                     <!-- Status Bar -->
                     <Border Grid.Row="2" Background="{DynamicResource HeaderBrush}" Padding="12,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
@@ -601,7 +763,7 @@
                         Margin="14,10,14,6" Height="58" CornerRadius="22"
                         Background="{DynamicResource GlassSurfaceBrush}"
                         BorderBrush="{DynamicResource GlassBorderBrush}"
-                        BorderThickness="1" Padding="14,6">
+                        BorderThickness="1" Padding="14,6" CacheMode="BitmapCache">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.45" Color="#000000"/>
                     </Border.Effect>
@@ -609,6 +771,10 @@
                     <DockPanel VerticalAlignment="Center">
 
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button Style="{StaticResource ModernButton}" Command="{Binding ToggleChatSearchCommand}"
+                                    ToolTip="Поиск в чате (Ctrl+F)" Width="36" Height="34" Padding="0" Margin="0,0,6,0">
+                                <iconPacks:PackIconLucide Kind="Search" Foreground="{StaticResource TextMutedBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Button>
                             <Button Style="{StaticResource ModernButton}" Command="{Binding ToggleMuteChatCommand}" CommandParameter="{Binding SelectedChat}"
                                     ToolTip="Включить / отключить уведомления" Width="36" Height="34" Padding="0" Margin="0,0,6,0">
                                 <Grid>
@@ -625,17 +791,17 @@
                                 <iconPacks:PackIconLucide Kind="EllipsisVertical" Foreground="{StaticResource TextMutedBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Button.ContextMenu>
                                     <ContextMenu Style="{StaticResource ModernContextMenu}">
-                                        <MenuItem Header="Отключить уведомления"
+                                        <MenuItem Header="Поиск по чату"
                                                   Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding ToggleMuteChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                                  Visibility="{Binding SelectedChat.IsMuted, Converter={StaticResource InverseBoolToVis}}"/>
-                                        <MenuItem Header="Включить уведомления"
+                                                  Command="{Binding ToggleChatSearchCommand}"/>
+                                        <MenuItem Header="Закрепить чат"
                                                   Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding ToggleMuteChatCommand}" CommandParameter="{Binding SelectedChat}"
-                                                  Visibility="{Binding SelectedChat.IsMuted, Converter={StaticResource BoolToVis}}"/>
-                                        <MenuItem Header="ℹ Профиль и медиа"
+                                                  Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
+                                                  Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource InverseBoolToVis}}"/>
+                                        <MenuItem Header="Открепить чат"
                                                   Style="{StaticResource ModernMenuItem}"
-                                                  Command="{Binding ToggleMediaDrawerCommand}"/>
+                                                  Command="{Binding TogglePinChatCommand}" CommandParameter="{Binding SelectedChat}"
+                                                  Visibility="{Binding SelectedChat.IsPinned, Converter={StaticResource BoolToVis}}"/>
                                         <Separator Background="#223145" Margin="4,3"/>
                                         <MenuItem Header="Удалить чат"
                                                   Style="{StaticResource DangerMenuItem}"
@@ -662,7 +828,7 @@
                                 </Border.InputBindings>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="38" Height="38" CornerRadius="{Binding HeaderAvatarCornerRadius}" Background="{DynamicResource CardBrush}" Margin="0,0,12,0">
-                                        <Grid>
+                                    <Grid>
                                             <TextBlock Text="{Binding SelectedChat.Initials}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource InverseBoolToVis}}"/>
                                             <Border CornerRadius="{Binding HeaderAvatarCornerRadius}" Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource BoolToVis}}">
@@ -683,7 +849,7 @@
                                                        Foreground="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}"
                                                        FontSize="11" FontWeight="SemiBold"/>
                                             <!-- Platform Device Badge (PC vs Smartphone) -->
-                                            <Border Margin="8,0,0,0" Padding="5,1" CornerRadius="6" Background="#182230" BorderBrush="#26364A" BorderThickness="1"
+                                            <Border Margin="8,0,0,0" Padding="6,2" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                     ToolTip="{Binding SelectedChat.PlatformDisplayName}"
                                                     Visibility="{Binding SelectedChat.HasPlatformBadge, Converter={StaticResource BoolToVis}}"
                                                     VerticalAlignment="Center">
@@ -703,6 +869,86 @@
 
                 </Border>
 
+                <!-- Floating In-Chat Search Bar -->
+                <Border Grid.Row="0" Panel.ZIndex="11" VerticalAlignment="Top"
+                        Margin="14,74,14,0" Height="46" CornerRadius="16"
+                        Background="{DynamicResource GlassSurfaceBrush}"
+                        BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="1" Padding="10,6" CacheMode="BitmapCache"
+                        Visibility="{Binding IsChatSearchOpen, Converter={StaticResource BoolToVis}}">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.45" Color="#000000"/>
+                    </Border.Effect>
+                    <DockPanel VerticalAlignment="Center">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ChatSearchStatusText}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0"/>
+                            <Button Style="{StaticResource ModernButton}" Command="{Binding PrevChatSearchMatchCommand}"
+                                    ToolTip="Предыдущее совпадение" Width="28" Height="28" Padding="0" Margin="0,0,4,0">
+                                <iconPacks:PackIconLucide Kind="ChevronUp" Width="14" Height="14" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </Button>
+                            <Button Style="{StaticResource ModernButton}" Command="{Binding NextChatSearchMatchCommand}"
+                                    ToolTip="Следующее совпадение" Width="28" Height="28" Padding="0" Margin="0,0,4,0">
+                                <iconPacks:PackIconLucide Kind="ChevronDown" Width="14" Height="14" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </Button>
+                            <Button Style="{StaticResource ModernButton}" Command="{Binding CloseChatSearchCommand}"
+                                    ToolTip="Закрыть поиск (Esc)" Width="28" Height="28" Padding="0">
+                                <iconPacks:PackIconLucide Kind="X" Width="13" Height="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </Button>
+                        </StackPanel>
+                        <iconPacks:PackIconLucide DockPanel.Dock="Left" Kind="Search" Width="14" Height="14"
+                                                  Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                        <TextBox x:Name="ChatSearchBox"
+                                 Text="{Binding ChatSearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}"
+                                 FontSize="13" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Floating Pinned Message Bar (hidden while In-Chat Search is open to prevent overlap) -->
+                <Border Grid.Row="0" Panel.ZIndex="9" VerticalAlignment="Top"
+                        Margin="14,74,14,0" Height="44" CornerRadius="14"
+                        Background="{DynamicResource GlassSurfaceBrush}"
+                        BorderBrush="{DynamicResource GlassBorderBrush}"
+                        BorderThickness="1" Padding="10,6" CacheMode="BitmapCache"
+                        Cursor="Hand" ToolTip="Перейти к закреплённому сообщению"
+                        Tag="{Binding SelectedChat.PinnedMessageId}"
+                        MouseLeftButtonUp="PinnedBanner_MouseLeftButtonUp">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding SelectedChat.HasPinnedMessage}" Value="True"/>
+                                        <Condition Binding="{Binding IsChatSearchOpen}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.35" Color="#000000"/>
+                    </Border.Effect>
+                    <DockPanel VerticalAlignment="Center">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource ModernButton}"
+                                Command="{Binding UnpinMessageCommand}" ToolTip="Открепить сообщение"
+                                Width="26" Height="26" Padding="0" Margin="8,0,0,0">
+                            <iconPacks:PackIconLucide Kind="X" Width="13" Height="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </Button>
+                        <Border DockPanel.Dock="Left" Width="3" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="0,2,10,2"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconLucide Kind="Pin" Width="10" Height="10" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding SelectedChat.PinnedMessageSender}" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SelectedChat.PinnedMessageText}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <!-- Wallpaper Background Layer (Full Height) -->
                 <Image Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="1" Source="{Binding Settings.ChatWallpaperPath}" Stretch="UniformToFill"
                        Opacity="{Binding Settings.WallpaperOpacity}"
@@ -712,15 +958,22 @@
                 <!-- Messages Scroll Area with Hardware-Accelerated Virtualization (Spans entire height under islands) -->
                 <ScrollViewer Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="1" x:Name="MessagesScrollViewer" VerticalScrollBarVisibility="Auto"
                               Padding="16,0,16,0"
-                              AllowDrop="True" Drop="ChatArea_Drop" DragOver="ChatArea_DragOver"
+                              AllowDrop="True" Drop="ChatArea_Drop" DragOver="ChatArea_DragOver" DragLeave="ChatArea_DragLeave"
                               CanContentScroll="True"
                               VirtualizingPanel.IsVirtualizing="True"
                               VirtualizingPanel.VirtualizationMode="Recycling"
-                              VirtualizingPanel.ScrollUnit="Pixel">
+                              VirtualizingPanel.ScrollUnit="Pixel"
+                              VirtualizingPanel.CacheLength="2,2"
+                              VirtualizingPanel.CacheLengthUnit="Page">
                     <ItemsControl x:Name="MessagesItemsControl" ItemsSource="{Binding SelectedChat.Messages}"
                                   VirtualizingPanel.IsVirtualizing="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling"
-                                  VirtualizingPanel.ScrollUnit="Pixel">
+                                  VirtualizingPanel.ScrollUnit="Pixel"
+                                  VirtualizingPanel.CacheLength="2,2"
+                                  VirtualizingPanel.CacheLengthUnit="Page">
+                        <ItemsControl.RenderTransform>
+                            <TranslateTransform x:Name="MessagesHostTranslate" Y="0"/>
+                        </ItemsControl.RenderTransform>
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <VirtualizingStackPanel Margin="0"/>
@@ -738,65 +991,45 @@
 
                                     <!-- Centered Date Header Pill matching Android layout_date_header -->
                                     <Border HorizontalAlignment="Center" Margin="0,8,0,6"
-                                            Background="#182230" BorderBrush="#26364A" BorderThickness="1"
+                                            Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
                                             CornerRadius="12" Padding="12,4"
                                             Visibility="{Binding ShowDateHeader, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="{Binding DateHeaderText}" Foreground="{StaticResource TextMutedBrush}" FontSize="11" FontWeight="SemiBold"/>
                                     </Border>
 
-                                    <Grid Margin="0,2" HorizontalAlignment="{Binding IsFromMe, Converter={StaticResource MsgAlignConverter}}">
-
-                                    <Grid.RenderTransform>
-
-                                        <TranslateTransform Y="0"/>
-
-                                    </Grid.RenderTransform>
-
-                                    <Grid.Style>
-
-                                        <Style TargetType="Grid">
-
-                                            <Style.Triggers>
-
-                                                <EventTrigger RoutedEvent="Loaded">
-
-                                                    <BeginStoryboard>
-
-                                                        <Storyboard>
-
-                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.0" To="1.0" Duration="0:0:0.22">
-
-                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-
-                                                            </DoubleAnimation>
-
-                                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="12" To="0" Duration="0:0:0.22">
-
-                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-
-                                                            </DoubleAnimation>
-
-                                                        </Storyboard>
-
-                                                    </BeginStoryboard>
-
-                                                </EventTrigger>
-
-                                            </Style.Triggers>
-
-                                        </Style>
-
-                                    </Grid.Style>
+                                    <Grid Margin="{Binding BubbleGroupMargin}" HorizontalAlignment="{Binding IsFromMe, Converter={StaticResource MsgAlignConverter}}">
 
                                     <StackPanel>
 
-                                        <Border Background="{Binding IsFromMe, Converter={StaticResource MsgBubbleConverter}}"
-
-                                            CornerRadius="{Binding DataContext.BubbleCornerRadius, RelativeSource={RelativeSource AncestorType=Window}}" Padding="{Binding BubblePadding}" MaxWidth="520"
-
+                                        <Border CornerRadius="{Binding GroupedBubbleCornerRadius}" Padding="{Binding BubblePadding}" MaxWidth="520"
                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
-
                                             ContextMenuOpening="MessageBorder_ContextMenuOpening">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{Binding IsFromMe, Converter={StaticResource MsgBubbleConverter}}"/>
+                                                    <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+                                                    <Setter Property="BorderThickness" Value="1"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.Settings.BubbleStyle, RelativeSource={RelativeSource AncestorType=Window}}" Value="Glass">
+                                                            <Setter Property="Background" Value="{DynamicResource GlassSurfaceBrush}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}"/>
+                                                        </DataTrigger>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding DataContext.Settings.BubbleStyle, RelativeSource={RelativeSource AncestorType=Window}}" Value="Glass"/>
+                                                                <Condition Binding="{Binding IsFromMe}" Value="True"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Background" Value="#B0154B87"/>
+                                                            <Setter Property="BorderBrush" Value="#554D9FFF"/>
+                                                        </MultiDataTrigger>
+                                                        <DataTrigger Binding="{Binding DataContext.Settings.BubbleStyle, RelativeSource={RelativeSource AncestorType=Window}}" Value="Outlined">
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                            <Setter Property="BorderBrush" Value="{Binding IsFromMe, Converter={StaticResource MsgBubbleConverter}}"/>
+                                                            <Setter Property="BorderThickness" Value="1.5"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
 
                                         <Border.InputBindings>
 
@@ -872,6 +1105,10 @@
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.ReplyToMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                <MenuItem Header="📌 Закрепить"
+                                                          Style="{StaticResource ModernMenuItem}"
+                                                          Command="{Binding PlacementTarget.Tag.PinMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                 <MenuItem Header="Копировать"
                                                           Style="{StaticResource ModernMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.CopyMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -894,7 +1131,8 @@
                                                 <MenuItem Header="Удалить"
                                                           Style="{StaticResource DangerMenuItem}"
                                                           Command="{Binding PlacementTarget.Tag.DeleteMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          Visibility="{Binding PlacementTarget.DataContext.IsFromMe, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource BoolToVis}}"/>
                                             </ContextMenu>
                                         </Border.ContextMenu>
 
@@ -928,7 +1166,7 @@
 
                                                 </Border.InputBindings>
 
-                                                <Grid>
+                                            <Grid>
 
                                                     <Grid.ColumnDefinitions>
 
@@ -966,7 +1204,7 @@
                                             <Border Background="#25000000" CornerRadius="10" Padding="10,8" Margin="0,0,0,6"
                                                     Visibility="{Binding IsVoice, Converter={StaticResource BoolToVis}}"
                                                     MinWidth="230">
-                                                <Grid>
+                                            <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
                                                         <ColumnDefinition Width="*"/>
@@ -978,7 +1216,7 @@
                                                             Command="{Binding DataContext.PlayVoiceMessageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}"
                                                             Style="{StaticResource ModernButton}" Width="36" Height="36" Padding="0" Margin="0,0,10,0">
-                                                        <Grid>
+                                                    <Grid>
                                                             <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentBrush}" Opacity="0.18"/>
                                                             <iconPacks:PackIconLucide Kind="Play" Foreground="{DynamicResource AccentBrush}" Width="14" Height="14"
                                                                   Margin="2,0,0,0"
@@ -1064,7 +1302,7 @@
                                                     <ItemsControl ItemsSource="{Binding CollageItems}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
-                                                                <Grid>
+                                                            <Grid>
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
                                                                         <ColumnDefinition Width="*"/>
@@ -1092,7 +1330,7 @@
                                                                                       Command="{Binding DataContext.OpenPhotoViewerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                       CommandParameter="{Binding}"/>
                                                                     </Border.InputBindings>
-                                                                    <Grid>
+                                                                <Grid>
                                                                         <Image Source="{Binding FilePath, Converter={StaticResource NonLockingImgConverter}}"
                                                                                Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
 
@@ -1167,7 +1405,51 @@
                                                                                 FontSize="{Binding MessageFontSize}"
                                                                                 TextWrapping="Wrap"
                                                                                 Margin="6,4,6,4"
-                                                                                Visibility="{Binding HasText, Converter={StaticResource BoolToVis}}"/>
+                                                                                Visibility="{Binding HasRegularText, Converter={StaticResource BoolToVis}}"/>
+
+                                            <!-- Interactive Checklist Card (Compatible with Android NotesHelper) -->
+                                            <StackPanel Margin="6,4,6,4" MinWidth="210" MaxWidth="380"
+                                                        Visibility="{Binding IsChecklist, Converter={StaticResource BoolToVis}}">
+                                                <DockPanel Margin="0,0,0,6">
+                                                    <Border DockPanel.Dock="Right" CornerRadius="8" Padding="7,2" Background="#25000000" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ChecklistProgressText}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="10.5" FontWeight="Bold"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding ChecklistTitle}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13.5" FontWeight="Bold"
+                                                               TextWrapping="Wrap" VerticalAlignment="Center"
+                                                               Visibility="{Binding HasChecklistTitle, Converter={StaticResource BoolToVis}}"/>
+                                                    <TextBlock Text="Чек-лист" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               Visibility="{Binding HasChecklistTitle, Converter={StaticResource InverseBoolToVis}}"/>
+                                                </DockPanel>
+                                                <ProgressBar Height="3.5" Minimum="0" Maximum="1" Value="{Binding ChecklistProgressRatio, Mode=OneWay}"
+                                                             Foreground="{DynamicResource AccentBrush}" Background="#30FFFFFF" BorderThickness="0" Margin="0,0,0,6"/>
+                                                <ItemsControl ItemsSource="{Binding ChecklistItems}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <CheckBox IsChecked="{Binding IsChecked, Mode=OneWay}"
+                                                                      IsEnabled="{Binding ParentMessage.IsFromMe}"
+                                                                      Command="{Binding DataContext.ToggleChecklistItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                      CommandParameter="{Binding}"
+                                                                      Margin="0,2.5" Cursor="Hand"
+                                                                      Foreground="{DynamicResource TextPrimaryBrush}">
+                                                                <TextBlock Text="{Binding Text}" FontSize="12.5" TextWrapping="Wrap">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsChecked}" Value="True">
+                                                                                    <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                                                    <Setter Property="Opacity" Value="0.6"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </CheckBox>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
 
                                             <!-- OpenGraph Link Preview Card matching Android layout_link_preview -->
                                             <Border Background="#16202E" BorderBrush="#2C3D56" BorderThickness="1" CornerRadius="8"
@@ -1175,7 +1457,7 @@
                                                     Visibility="{Binding HasLinkPreview, Converter={StaticResource BoolToVis}}"
                                                     MouseLeftButtonUp="LinkPreviewCard_MouseLeftButtonUp"
                                                     Tag="{Binding LinkPreview.Url}">
-                                                <Grid>
+                                            <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
                                                         <ColumnDefinition Width="*"/>
@@ -1293,6 +1575,21 @@
 
                 </ScrollViewer>
 
+                <!-- Drag-and-Drop Frosted Overlay -->
+                <Border x:Name="ChatDropOverlay" Grid.Row="0" Grid.RowSpan="3" Panel.ZIndex="20"
+                        Background="#B00F172A" IsHitTestVisible="False" Visibility="Collapsed">
+                    <Border Margin="28" CornerRadius="24" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                            Background="#224D9FFF" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="68" Height="68" CornerRadius="34" Background="{DynamicResource AccentBrush}" Margin="0,0,0,14" HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Upload" Width="30" Height="30" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Отпустите файлы, чтобы отправить" Foreground="White" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Фото, видео, документы или голосовые заметки" Foreground="#CBD5E1" FontSize="12.5" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Border>
+
                 <!-- Smooth 0% to 50% Top Darkening Vignette -->
                 <Border Grid.Row="0" Grid.RowSpan="3" VerticalAlignment="Top" Height="140"
                         Panel.ZIndex="5" IsHitTestVisible="False"
@@ -1398,7 +1695,7 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <!-- Thumbnail preview if image / collage -->
                                     <Border Width="44" Height="44" CornerRadius="6" Margin="0,0,10,0" Background="#1A2230" ClipToBounds="True">
-                                        <Grid>
+                                    <Grid>
                                             <!-- If photo or collage, show image thumbnail -->
                                             <Image Source="{Binding PendingAttachment.PrimaryFilePath}" Stretch="UniformToFill"
                                                    Visibility="{Binding PendingAttachment.HasImageThumbnail, Converter={StaticResource BoolToVis}}"/>
@@ -1550,6 +1847,18 @@
                                                     <TextBlock Text="Редактор" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Button>
+
+                                            <!-- 5. Чек-лист -->
+                                            <Button Style="{StaticResource ModernTrayItemButton}"
+                                                    Command="{Binding OpenChecklistDialogCommand}"
+                                                    ToolTip="Создать интерактивный чек-лист">
+                                                <StackPanel Orientation="Horizontal" Margin="8,5">
+                                                    <Border Background="#1E10B981" CornerRadius="8" Width="26" Height="26" Margin="0,0,8,0">
+                                                        <iconPacks:PackIconLucide Kind="ListChecks" Foreground="#10B981" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="Чек-лист" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
                                         </StackPanel>
                                     </Border>
                                 </Popup>
@@ -1617,7 +1926,7 @@
                                 <Button Style="{StaticResource ModernButton}" ToolTip="Голосовое сообщение"
                                         Command="{Binding ToggleVoiceRecordCommand}" Width="40" Height="36" Padding="0"
                                         Visibility="{Binding CanSendMessage, Converter={StaticResource InverseBoolToVis}}">
-                                    <Grid>
+                                <Grid>
                                         <iconPacks:PackIconLucide Kind="Mic" Foreground="{DynamicResource TextSecondaryBrush}" Width="16" Height="16"
                                               Visibility="{Binding IsRecordingVoice, Converter={StaticResource InverseBoolToVis}}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -1663,33 +1972,78 @@
                 <!-- Empty Chat Placeholder (when no chat is selected) -->
 
                 <Grid Visibility="{Binding HasSelectedChat, Converter={StaticResource InverseBoolToVis}}"
-
                       Background="{DynamicResource BackgroundBrush}">
-
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-
-                        <Border Width="90" Height="90" CornerRadius="45" Background="{DynamicResource CardBrush}"
-
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-
-                                Margin="0,0,0,18" HorizontalAlignment="Center">
-
-                            <Image Source="Assets/prime_logo_app.png" Width="54" Height="54" Opacity="0.8"
-
-                                   RenderOptions.BitmapScalingMode="HighQuality"/>
-
-                        </Border>
-
-                        <TextBlock Text="Выберите чат, с которым вы хотите общаться"
-
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-
-                                   FontSize="16" FontWeight="SemiBold"
-
-                                   HorizontalAlignment="Center" Margin="0"/>
-
-                    </StackPanel>
-
+                    <Border Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="24"
+                            Padding="36,30"
+                            MaxWidth="440"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform ScaleX="1" ScaleY="1"/>
+                        </Border.RenderTransform>
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSelectedChat}" Value="False">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.0" To="1.0" Duration="0:0:0.25">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.93" To="1.0" Duration="0:0:0.25">
+                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.93" To="1.0" Duration="0:0:0.25">
+                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="32" ShadowDepth="6" Direction="270" Opacity="0.35" Color="#000000"/>
+                        </Border.Effect>
+                        <StackPanel HorizontalAlignment="Center">
+                            <Image Source="Assets/prime_logo_app.png" Width="76" Height="76" Margin="0,0,0,18"
+                                   HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock Text="Prime Desktop"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontSize="20" FontWeight="Bold"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="Выберите чат слева или подключите устройство по Bluetooth / LAN"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                                       Margin="0,6,0,22"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Style="{StaticResource ModernButton}"
+                                        Command="{Binding OpenDeviceDiscoveryCommand}"
+                                        Background="{DynamicResource AccentBrush}"
+                                        Foreground="White"
+                                        Padding="16,9" Margin="0,0,8,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <iconPacks:PackIconLucide Kind="Radar" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Найти устройства" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource ModernButton}"
+                                        Command="{Binding ToggleSettingsCommand}"
+                                        Padding="16,9">
+                                    <StackPanel Orientation="Horizontal">
+                                        <iconPacks:PackIconLucide Kind="Settings" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Настройки" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
             </Grid>
@@ -1726,31 +2080,21 @@
 
                         <Style.Triggers>
 
-                            <EventTrigger RoutedEvent="Loaded">
-
-                                <BeginStoryboard>
-
-                                    <Storyboard>
-
-                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.3" To="1.0" Duration="0:0:0.22">
-
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-
-                                        </DoubleAnimation>
-
-                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-
-                                                         From="160" To="0" Duration="0:0:0.22">
-
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-
-                                        </DoubleAnimation>
-
-                                    </Storyboard>
-
-                                </BeginStoryboard>
-
-                            </EventTrigger>
+                            <DataTrigger Binding="{Binding IsMediaDrawerOpen}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.2" To="1.0" Duration="0:0:0.20">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                             From="48" To="0" Duration="0:0:0.20">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                            </DataTrigger>
 
                         </Style.Triggers>
 
@@ -1761,79 +2105,128 @@
 
 
                 <Grid>
-                    <!-- Scrollable Profile Content -->
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <!-- Scrollable Profile Content (Exact Mobile activity_person_information.xml Cover-Behind Layout) -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0">
                         <StackPanel>
-                            <!-- 7.1. Android PersonInformation Header: Left Actions Column + Right Photo Card -->
-                            <Grid Margin="0,0,0,14">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="72"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
+                            <!-- Cover Behind + Overlapping Rounded Sheet + Centered 50/50 Avatar -->
+                            <Grid Margin="0,0,0,12">
+                                <!-- 1. Cover Background (160px tall, behind everything) -->
+                                <Grid Height="160" VerticalAlignment="Top" ClipToBounds="True">
+                                    <!-- Default Accent Gradient Cover -->
+                                    <Border>
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#1E3A5F" Offset="0.0"/>
+                                                <GradientStop Color="#0F172A" Offset="1.0"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- Accent tint overlay -->
+                                    <Border Background="{DynamicResource AccentBrush}" Opacity="0.28"/>
+                                    <!-- Actual Contact Cover Image (0x11) -->
+                                    <Image Source="{Binding SelectedChat.CoverPath, Converter={StaticResource NonLockingImgConverter}}"
+                                           Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"
+                                           Visibility="{Binding SelectedChat.HasCover, Converter={StaticResource BoolToVis}}"
+                                           Cursor="Hand" ToolTip="Обложка профиля">
+                                        <Image.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding OpenPhotoViewerCommand}" CommandParameter="{Binding SelectedChat.CoverPath}"/>
+                                        </Image.InputBindings>
+                                    </Image>
+                                    <!-- Top Back Button on Cover -->
+                                    <Button Style="{StaticResource ModernButton}" Command="{Binding ToggleMediaDrawerCommand}"
+                                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,0,0"
+                                            Width="34" Height="34" Padding="0" Background="#660F172A" ToolTip="Закрыть профиль">
+                                        <iconPacks:PackIconLucide Kind="ArrowLeft" Foreground="White" Width="16" Height="16"/>
+                                    </Button>
+                                </Grid>
 
-                                <!-- Left Actions Column (Android layoutLeftColumn) -->
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                    <!-- 1. Назад (btnBack) -->
-                                    <StackPanel HorizontalAlignment="Center" Margin="0,0,0,10">
-                                        <Button Style="{StaticResource AndroidProfileActionButton}"
-                                                Command="{Binding ToggleMediaDrawerCommand}"
-                                                ToolTip="Назад">
-                                            <iconPacks:PackIconLucide Kind="ArrowLeft" Foreground="{DynamicResource TextPrimaryBrush}" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Button>
-                                        <TextBlock Text="Назад" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                <!-- 2. Rounded Sheet overlapping bottom 24px of Cover (vProfileSheetBackground) -->
+                                <Border Background="{DynamicResource SidebarBrush}" CornerRadius="24,24,0,0"
+                                        Margin="0,136,0,0" Padding="14,76,14,4">
+                                    <StackPanel>
+                                        <!-- Centered Name -->
+                                        <TextBlock Text="{Binding SelectedChat.DisplayName}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   FontSize="20" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                                        <!-- Centered Status + Platform Badge -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,14">
+                                            <Ellipse Width="8" Height="8" Fill="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <controls:AnimatedTextTransitionControl Text="{Binding SelectedChat.StatusText}"
+                                                    Foreground="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}"
+                                                    FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Margin="8,0,0,0" Padding="6,2" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                    ToolTip="{Binding SelectedChat.PlatformDisplayName}"
+                                                    Visibility="{Binding SelectedChat.HasPlatformBadge, Converter={StaticResource BoolToVis}}"
+                                                    VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <iconPacks:PackIconLucide Kind="{Binding SelectedChat.PlatformBadgeKind}" Foreground="{DynamicResource AccentBrush}" Width="10" Height="10" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding SelectedChat.ClientPlatform}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Centered Horizontal 4-Button Action Row (matching mobile) -->
+                                        <UniformGrid Rows="1" Columns="4" Margin="0,0,0,4">
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding ToggleMediaDrawerCommand}" ToolTip="Назад">
+                                                    <iconPacks:PackIconLucide Kind="ArrowLeft" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
+                                                </Button>
+                                                <TextBlock Text="Назад" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding OpenPhotoViewerCommand}" CommandParameter="{Binding SelectedChat.CurrentAvatarDisplayPath}" ToolTip="Просмотр фото">
+                                                    <iconPacks:PackIconLucide Kind="Image" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
+                                                </Button>
+                                                <TextBlock Text="Фото" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <Button Style="{StaticResource AndroidProfileActionButton}" Command="{Binding ToggleReadingModeCommand}" ToolTip="{Binding ReadingModeToolTip}">
+                                                    <iconPacks:PackIconLucide Kind="{Binding ReadingModeLucideKind}" Foreground="{DynamicResource TextPrimaryBrush}" Width="18" Height="18"/>
+                                                </Button>
+                                                <controls:AnimatedTextTransitionControl Text="{Binding ReadingModeButtonText}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <Button Style="{StaticResource AndroidProfileDangerActionButton}" Command="{Binding DeleteSelectedChatCommand}" ToolTip="Удалить чат">
+                                                    <iconPacks:PackIconLucide Kind="Trash2" Foreground="#EF4444" Width="18" Height="18"/>
+                                                </Button>
+                                                <TextBlock Text="Удалить" Foreground="#EF4444" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </UniformGrid>
                                     </StackPanel>
+                                </Border>
 
-                                    <!-- 2. Просмотр фото (btnViewPhoto) -->
-                                    <StackPanel HorizontalAlignment="Center" Margin="0,0,0,10">
-                                        <Button Style="{StaticResource AndroidProfileActionButton}"
-                                                Command="{Binding OpenPhotoViewerCommand}"
-                                                CommandParameter="{Binding SelectedChat.CurrentAvatarDisplayPath}"
-                                                ToolTip="Просмотр фото">
-                                            <iconPacks:PackIconLucide Kind="Image" Foreground="{DynamicResource TextPrimaryBrush}" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Button>
-                                        <TextBlock Text="Фото" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                    </StackPanel>
-
-                                    <!-- 3. Режим чтения / Уведомления (btnReadingMode) -->
-                                    <StackPanel HorizontalAlignment="Center" Margin="0,0,0,10">
-                                        <Button Style="{StaticResource AndroidProfileActionButton}"
-                                                Command="{Binding ToggleReadingModeCommand}"
-                                                ToolTip="{Binding ReadingModeToolTip}">
-                                            <iconPacks:PackIconLucide Kind="{Binding ReadingModeLucideKind}" Foreground="{DynamicResource TextPrimaryBrush}" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Button>
-                                        <controls:AnimatedTextTransitionControl Text="{Binding ReadingModeButtonText}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                    </StackPanel>
-
-                                    <!-- 4. Удалить чат (btnDeleteChat) -->
-                                    <StackPanel HorizontalAlignment="Center">
-                                        <Button Style="{StaticResource AndroidProfileDangerActionButton}"
-                                                Command="{Binding DeleteSelectedChatCommand}"
-                                                ToolTip="Удалить чат">
-                                            <iconPacks:PackIconLucide Kind="Trash2" Foreground="#EF4444" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Button>
-                                        <TextBlock Text="Удалить" Foreground="#EF4444" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <!-- Right Photo Card (Android photoCard) -->
-                                <Border Grid.Column="1" Height="280" CornerRadius="24" ClipToBounds="True" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="6,0,0,0">
+                                <!-- 3. Centered 50/50 Overlapping Avatar (124x124, sits across Cover & Sheet, respects AvatarCornerRadiusPercent & M3E Frame) -->
+                                <Border Width="124" Height="124" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                        Margin="0,74,0,0" Background="{DynamicResource SidebarBrush}"
+                                        BorderBrush="{DynamicResource SidebarBrush}" BorderThickness="4">
+                                    <Border.Clip>
+                                        <MultiBinding Converter="{StaticResource M3EShapeConverter}" ConverterParameter="124">
+                                            <Binding Path="SelectedChat.AvatarFrame"/>
+                                            <Binding Path="Settings.AvatarCornerRadiusPercent"/>
+                                        </MultiBinding>
+                                    </Border.Clip>
                                     <Border.Effect>
-                                        <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.35" Color="#000000"/>
+                                        <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.45" Color="#000000"/>
                                     </Border.Effect>
-                                    <Grid>
-                                        <!-- Fallback Initials Display -->
-                                        <Grid Background="{DynamicResource AccentBrush}" Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource InverseBoolToVis}}">
-                                            <TextBlock Text="{Binding SelectedChat.Initials}" Foreground="White" FontSize="56" FontWeight="Bold"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Grid>
-
-                                        <!-- Actual Avatar Photo (Floods the card) -->
-                                        <Image Source="{Binding SelectedChat.CurrentAvatarDisplayPath, Converter={StaticResource NonLockingImgConverter}}" Stretch="UniformToFill"
-                                               RenderOptions.BitmapScalingMode="HighQuality"
-                                               Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource BoolToVis}}"/>
-
-                                        <!-- Left / Right Click Areas for fast cycling through avatar history -->
-                                        <Grid Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}" Margin="0,25,0,80">
+                                <Grid>
+                                    <Grid.Clip>
+                                        <MultiBinding Converter="{StaticResource M3EShapeConverter}" ConverterParameter="116">
+                                            <Binding Path="SelectedChat.AvatarFrame"/>
+                                            <Binding Path="Settings.AvatarCornerRadiusPercent"/>
+                                        </MultiBinding>
+                                    </Grid.Clip>
+                                        <Border Background="{DynamicResource AccentBrush}" Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource InverseBoolToVis}}">
+                                            <TextBlock Text="{Binding SelectedChat.Initials}" Foreground="White" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource BoolToVis}}">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="{Binding SelectedChat.CurrentAvatarDisplayPath, Converter={StaticResource NonLockingImgConverter}}" Stretch="UniformToFill"/>
+                                            </Border.Background>
+                                        </Border>
+                                        <!-- Left / Right click to cycle avatar history -->
+                                        <Grid Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
@@ -1849,106 +2242,60 @@
                                                 </Border.InputBindings>
                                             </Border>
                                         </Grid>
-
-                                        <!-- Context Menu Area for the Avatar Card -->
-                                        <Border Background="Transparent" IsHitTestVisible="True">
-                                            <Border.ContextMenu>
-                                                <ContextMenu Style="{StaticResource ModernContextMenu}">
-                                                    <MenuItem Header="Сменить аватар" Style="{StaticResource ModernMenuItem}" Command="{Binding ChangeContactAvatarCommand}"/>
-                                                    <MenuItem Header="Удалить аватар из истории" Style="{StaticResource DangerMenuItem}" Command="{Binding DeleteContactAvatarCommand}" Visibility="{Binding SelectedChat.HasAvatar, Converter={StaticResource BoolToVis}}"/>
-                                                </ContextMenu>
-                                            </Border.ContextMenu>
-                                        </Border>
-
-                                        <!-- Top Segment Indicator Bars (Story style) -->
-                                        <ItemsControl ItemsSource="{Binding SelectedChat.AvatarSegments}"
-                                                      VerticalAlignment="Top" Margin="14,10,14,0"
-                                                      Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}"
-                                                      IsHitTestVisible="False">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Rows="1"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Height="3" Margin="2,0" CornerRadius="1.5">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="#55FFFFFF"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                        <Setter Property="Background" Value="#FFFFFFFF"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-
-                                        <!-- Top Right Avatar Counter Pill ("1 из 3") -->
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,12,0"
-                                                Background="#B3000000" CornerRadius="10" Padding="8,3"
-                                                Cursor="Hand" ToolTip="Следующий аватар"
-                                                Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}">
-                                            <Border.InputBindings>
-                                                <MouseBinding Gesture="LeftClick" Command="{Binding NextContactAvatarCommand}"/>
-                                            </Border.InputBindings>
-                                            <controls:AnimatedTextTransitionControl Text="{Binding SelectedChat.AvatarCounterText}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
-                                        </Border>
-
-                                        <!-- Left Chevron Navigation Button (‹) -->
-                                        <Button Style="{StaticResource ProfileChevronButton}"
-                                                Command="{Binding PrevContactAvatarCommand}"
-                                                HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                Margin="8,0,0,0"
-                                                ToolTip="Предыдущий аватар"
-                                                Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="‹" FontSize="20" FontWeight="Bold" Foreground="White" Margin="0,-2,1,0"/>
-                                        </Button>
-
-                                        <!-- Right Chevron Navigation Button (›) -->
-                                        <Button Style="{StaticResource ProfileChevronButton}"
-                                                Command="{Binding NextContactAvatarCommand}"
-                                                HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                Margin="0,0,8,0"
-                                                ToolTip="Следующий аватар"
-                                                Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="›" FontSize="20" FontWeight="Bold" Foreground="White" Margin="1,-2,0,0"/>
-                                        </Button>
-
-                                        <!-- Bottom Gradient Overlay with Contact Info -->
-                                        <Border VerticalAlignment="Bottom" Height="86" IsHitTestVisible="False">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                                    <GradientStop Color="#000B1017" Offset="0.0"/>
-                                                    <GradientStop Color="#CC0B1017" Offset="0.45"/>
-                                                    <GradientStop Color="#F50B1017" Offset="1.0"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                            <StackPanel VerticalAlignment="Bottom" Margin="14,0,14,10">
-                                                <TextBlock Text="{Binding SelectedChat.DisplayName}" Foreground="White" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0" VerticalAlignment="Center">
-                                                    <Ellipse Width="8" Height="8" Fill="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                    <controls:AnimatedTextTransitionControl Text="{Binding SelectedChat.StatusText}" Foreground="{Binding SelectedChat.StatusColorHex, Converter={StaticResource HexToBrush}}" FontSize="11" FontWeight="SemiBold"/>
-                                                    <!-- Platform Badge in Drawer -->
-                                                    <Border Margin="8,0,0,0" Padding="5,1" CornerRadius="6" Background="#CC121A24" BorderBrush="#44324960" BorderThickness="1"
-                                                            ToolTip="{Binding SelectedChat.PlatformDisplayName}"
-                                                            Visibility="{Binding SelectedChat.HasPlatformBadge, Converter={StaticResource BoolToVis}}"
-                                                            VerticalAlignment="Center">
-                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <iconPacks:PackIconLucide Kind="{Binding SelectedChat.PlatformBadgeKind}" Foreground="{DynamicResource AccentBrush}" Width="10" Height="10" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{Binding SelectedChat.PlatformDisplayName}" Foreground="#E6FFFFFF" FontSize="9.5" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
+                                        <Border Background="Transparent" IsHitTestVisible="False"/>
                                     </Grid>
                                 </Border>
+
+                                <!-- Avatar Counter Pill ("1 из 3") -->
+                                <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,188,0,0"
+                                        Background="#CC0F172A" CornerRadius="10" Padding="8,2"
+                                        Cursor="Hand" ToolTip="Следующий аватар"
+                                        Visibility="{Binding SelectedChat.HasMultipleAvatars, Converter={StaticResource BoolToVis}}">
+                                    <Border.InputBindings>
+                                        <MouseBinding Gesture="LeftClick" Command="{Binding NextContactAvatarCommand}"/>
+                                    </Border.InputBindings>
+                                    <controls:AnimatedTextTransitionControl Text="{Binding SelectedChat.AvatarCounterText}" Foreground="White" FontSize="10" FontWeight="SemiBold"/>
+                                </Border>
                             </Grid>
+
+                            <StackPanel Margin="14,0,14,14">
+
+                            <!-- 7.2. Android PersonInformation Info Card (Username & Device ID) -->
+                            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                    CornerRadius="20" Padding="14,12" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8" Visibility="{Binding SelectedChat.HasBio, Converter={StaticResource BoolToVis}}">
+                                        <iconPacks:PackIconLucide DockPanel.Dock="Left" Kind="Sparkles" Width="15" Height="15"
+                                                                  Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SelectedChat.Bio}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13" TextWrapping="Wrap"/>
+                                            <TextBlock Text="О себе" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="25,0,0,8"
+                                            Visibility="{Binding SelectedChat.HasBio, Converter={StaticResource BoolToVis}}"/>
+                                    <DockPanel Margin="0,0,0,8" Cursor="Hand" ToolTip="Нажмите, чтобы скопировать имя пользователя">
+                                        <DockPanel.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding CopyChatInfoCommand}" CommandParameter="{Binding SelectedChat}"/>
+                                        </DockPanel.InputBindings>
+                                        <iconPacks:PackIconLucide DockPanel.Dock="Left" Kind="AtSign" Width="15" Height="15"
+                                                                  Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SelectedChat.Username, StringFormat='@{0}'}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Имя пользователя" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="25,0,0,8"/>
+                                    <DockPanel>
+                                        <iconPacks:PackIconLucide DockPanel.Dock="Left" Kind="{Binding SelectedChat.PlatformBadgeKind}" Width="15" Height="15"
+                                                                  Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SelectedChat.PlatformDisplayName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" FontWeight="Medium"/>
+                                            <TextBlock Text="{Binding SelectedChat.PeerId, StringFormat='ID: {0}'}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
 
                             <!-- 7.3. Android Category Tabs: Медиа | Файлы | GIF | Аудио (Android scrollCategoryTabs) -->
                             <Border Margin="0,0,0,12">
@@ -2249,7 +2596,10 @@
                             <!-- 7.4. Android Shared Content Card (cardSharedContent) -->
                             <Border Background="{DynamicResource CardBrush}" CornerRadius="18" Padding="14" Margin="0,0,0,16"
                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                <Grid>
+                                <Grid x:Name="ProfileTabContentHost">
+                                    <Grid.RenderTransform>
+                                        <TranslateTransform x:Name="ProfileTabContentTranslate" Y="0"/>
+                                    </Grid.RenderTransform>
                                     <!-- ==================== Tab 0: Фото и видео ==================== -->
                                     <StackPanel Visibility="{Binding SelectedProfileTab, Converter={StaticResource EqualityToVis}, ConverterParameter=0}">
                                         <!-- Section Header (Android style) -->
@@ -2292,7 +2642,7 @@
                                                                           Command="{Binding DataContext.OpenPhotoViewerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                           CommandParameter="{Binding FilePath}"/>
                                                         </Border.InputBindings>
-                                                        <Grid>
+                                                    <Grid>
                                                             <!-- Photo / Thumbnail -->
                                                             <Image Source="{Binding FilePath, Converter={StaticResource NonLockingImgConverter}}"
                                                                    Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -2370,7 +2720,7 @@
                                                                           Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                           CommandParameter="{Binding FilePath}"/>
                                                         </Border.InputBindings>
-                                                        <Grid>
+                                                    <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="Auto"/>
                                                                 <ColumnDefinition Width="*"/>
@@ -2468,7 +2818,7 @@
                                                                           Command="{Binding DataContext.OpenPhotoViewerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                           CommandParameter="{Binding FilePath}"/>
                                                         </Border.InputBindings>
-                                                        <Grid>
+                                                    <Grid>
                                                             <!-- Photo / Thumbnail -->
                                                             <Image Source="{Binding FilePath, Converter={StaticResource NonLockingImgConverter}}"
                                                                    Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -2532,7 +2882,7 @@
                                                                           CommandParameter="{Binding PlacementTarget.DataContext.FilePath, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                                             </ContextMenu>
                                                         </Border.ContextMenu>
-                                                        <Grid>
+                                                    <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="Auto"/>
                                                                 <ColumnDefinition Width="*"/>
@@ -2596,7 +2946,7 @@
                                                                                   Command="{Binding DataContext.PlayVoiceMessageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                   CommandParameter="{Binding}"/>
                                                                 </Border.InputBindings>
-                                                                <Grid>
+                                                            <Grid>
                                                                     <!-- Play Icon -->
                                                                     <iconPacks:PackIconLucide Kind="Play" Foreground="{DynamicResource AccentBrush}" Width="13" Height="13"
                                                                           Margin="2,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -2623,6 +2973,7 @@
 
 
 
+                        </StackPanel>
                         </StackPanel>
 
                     </ScrollViewer>
@@ -2814,6 +3165,219 @@
 
             </Border>
 
+        </Grid>
+
+        <!-- ============================================== -->
+        <!-- FORWARD MESSAGE CHAT PICKER OVERLAY            -->
+        <!-- ============================================== -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" Background="#A005070D"
+              Visibility="{Binding IsForwardDialogOpen, Converter={StaticResource BoolToVis}}"
+              Panel.ZIndex="92">
+            <Border Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="24"
+                    Width="440" MaxHeight="520"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform Y="0"/>
+                    </TransformGroup>
+                </Border.RenderTransform>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsForwardDialogOpen}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.0" To="1.0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" From="0.90" To="1.0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" From="0.90" To="1.0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="20" To="0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="8" Direction="270" Opacity="0.6" Color="#000000"/>
+                </Border.Effect>
+                <Grid Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <Button Content="✕" Style="{StaticResource ModernButton}" Command="{Binding CloseForwardDialogCommand}"
+                                DockPanel.Dock="Right" Width="30" Height="30" Padding="0"/>
+                        <StackPanel>
+                            <TextBlock Text="Переслать сообщение" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="16" FontWeight="Bold"/>
+                            <TextBlock Text="Выберите чат для пересылки" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Grid.Row="1" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="10,6" Margin="0,0,0,12">
+                        <DockPanel>
+                            <iconPacks:PackIconLucide DockPanel.Dock="Left" Kind="Search" Width="14" Height="14"
+                                                      Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Text="{Binding ForwardSearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}"
+                                     FontSize="13" VerticalContentAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="2" MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ForwardCandidateChats}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="12" Padding="10,8" Margin="0,2" Cursor="Hand"
+                                            Background="{DynamicResource SidebarBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                        <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick"
+                                                          Command="{Binding DataContext.ConfirmForwardToChatCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="10" Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
+                                            <Grid>
+                                                    <TextBlock Text="{Binding Initials}" Foreground="White" FontWeight="Bold" FontSize="12"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Visibility="{Binding HasAvatar, Converter={StaticResource InverseBoolToVis}}"/>
+                                                    <Border CornerRadius="10" Visibility="{Binding HasAvatar, Converter={StaticResource BoolToVis}}">
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding AvatarPath, Converter={StaticResource NonLockingImgConverter}}" Stretch="UniformToFill"/>
+                                                        </Border.Background>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" FontSize="13"/>
+                                                <TextBlock Text="{Binding DisplaySubtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Button Content="Отмена" Style="{StaticResource ModernButton}" Command="{Binding CloseForwardDialogCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================== -->
+        <!-- CHECKLIST COMPOSER MODAL OVERLAY               -->
+        <!-- ============================================== -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" Background="#A005070D"
+              Visibility="{Binding IsChecklistDialogOpen, Converter={StaticResource BoolToVis}}"
+              Panel.ZIndex="93">
+            <Border Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="24"
+                    Width="440"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform Y="0"/>
+                    </TransformGroup>
+                </Border.RenderTransform>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsChecklistDialogOpen}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.0" To="1.0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" From="0.90" To="1.0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" From="0.90" To="1.0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="20" To="0" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="8" Direction="270" Opacity="0.6" Color="#000000"/>
+                </Border.Effect>
+                <Grid Margin="22">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,14">
+                        <Button Content="✕" Style="{StaticResource ModernButton}" Command="{Binding CloseChecklistDialogCommand}"
+                                DockPanel.Dock="Right" Width="30" Height="30" Padding="0"/>
+                        <StackPanel>
+                            <TextBlock Text="Новый чек-лист" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="16" FontWeight="Bold"/>
+                            <TextBlock Text="Каждый пункт с новой строки (до 30 пунктов)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBlock Text="Заголовок (необязательно)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
+                        <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,6">
+                            <TextBox Text="{Binding ChecklistDraftTitle, UpdateSourceTrigger=PropertyChanged}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}" FontSize="13"/>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Margin="0,0,0,16">
+                        <TextBlock Text="Пункты списка" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
+                        <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,8">
+                            <TextBox Text="{Binding ChecklistDraftLines, UpdateSourceTrigger=PropertyChanged}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" MaxHeight="220"
+                                     VerticalScrollBarVisibility="Auto"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}" FontSize="13"/>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Отмена" Style="{StaticResource ModernButton}" Command="{Binding CloseChecklistDialogCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Отправить" Style="{StaticResource AccentButton}" Command="{Binding SendChecklistCommand}" Padding="18,8"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- Full Reactions Picker Flyout Popup -->

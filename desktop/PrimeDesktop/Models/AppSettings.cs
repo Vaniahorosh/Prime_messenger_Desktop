@@ -12,6 +12,9 @@ public class AppSettings : INotifyPropertyChanged
     private string _myUsername = "prime_user";
     private string _myDisplayName = Environment.UserName;
     private string? _myAvatarPath;
+    private string? _myCoverPath;
+    private string _myBio = string.Empty;
+    private string _myAvatarFrame = "default";
     private string? _chatWallpaperPath;
     private double _wallpaperOpacity = 0.35;
     private string _accentColorHex = "#4D9FFF";
@@ -21,6 +24,7 @@ public class AppSettings : INotifyPropertyChanged
     private bool _enableAnimations = true;
     private int _avatarCornerRadiusPercent = 15;
     private int _bubbleRadius = 16;
+    private string _bubbleStyle = "Classic";
     private bool _playNotificationSounds = true;
     private bool _playOutgoingSound = true;
     private bool _playIncomingSound = true;
@@ -67,6 +71,33 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _myAvatarPath;
         set => SetField(ref _myAvatarPath, value);
+    }
+
+    public string? MyCoverPath
+    {
+        get => _myCoverPath;
+        set
+        {
+            if (SetField(ref _myCoverPath, value))
+            {
+                OnPropertyChanged(nameof(HasMyCover));
+            }
+        }
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasMyCover => !string.IsNullOrEmpty(_myCoverPath) && System.IO.File.Exists(_myCoverPath);
+
+    public string MyBio
+    {
+        get => _myBio;
+        set => SetField(ref _myBio, value ?? string.Empty);
+    }
+
+    public string MyAvatarFrame
+    {
+        get => _myAvatarFrame;
+        set => SetField(ref _myAvatarFrame, string.IsNullOrWhiteSpace(value) ? "default" : value);
     }
 
     public string? ChatWallpaperPath
@@ -130,6 +161,12 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _bubbleRadius;
         set => SetField(ref _bubbleRadius, value);
+    }
+
+    public string BubbleStyle
+    {
+        get => _bubbleStyle;
+        set => SetField(ref _bubbleStyle, string.IsNullOrWhiteSpace(value) ? "Classic" : value);
     }
 
     public bool PlayNotificationSounds

@@ -27,6 +27,63 @@ public class ChatMessage : INotifyPropertyChanged
     private bool _isTransferring;
     private double _transferProgress;
     private string _transferSpeedText = string.Empty;
+    private bool _isGroupedWithPrevious;
+    private bool _isGroupedWithNext;
+
+    [JsonIgnore]
+    public bool IsGroupedWithPrevious
+    {
+        get => _isGroupedWithPrevious;
+        set
+        {
+            if (SetField(ref _isGroupedWithPrevious, value))
+            {
+                OnPropertyChanged(nameof(BubbleGroupMargin));
+                OnPropertyChanged(nameof(GroupedBubbleCornerRadius));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool IsGroupedWithNext
+    {
+        get => _isGroupedWithNext;
+        set
+        {
+            if (SetField(ref _isGroupedWithNext, value))
+            {
+                OnPropertyChanged(nameof(GroupedBubbleCornerRadius));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public Thickness BubbleGroupMargin => _isGroupedWithPrevious ? new Thickness(0, 1, 0, 1) : new Thickness(0, 6, 0, 1);
+
+    [JsonIgnore]
+    public CornerRadius GroupedBubbleCornerRadius
+    {
+        get
+        {
+            const double full = 16;
+            const double tight = 5;
+            if (!_isGroupedWithPrevious && !_isGroupedWithNext)
+                return new CornerRadius(full);
+
+            if (IsFromMe)
+            {
+                double topRight = _isGroupedWithPrevious ? tight : full;
+                double bottomRight = _isGroupedWithNext ? tight : full;
+                return new CornerRadius(full, topRight, bottomRight, full);
+            }
+            else
+            {
+                double topLeft = _isGroupedWithPrevious ? tight : full;
+                double bottomLeft = _isGroupedWithNext ? tight : full;
+                return new CornerRadius(topLeft, full, full, bottomLeft);
+            }
+        }
+    }
 
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Sender { get; set; } = string.Empty;
@@ -44,10 +101,12 @@ public class ChatMessage : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(DisplayText));
                 OnPropertyChanged(nameof(HasText));
+                OnPropertyChanged(nameof(HasRegularText));
                 OnPropertyChanged(nameof(IsEmojiOnly));
                 OnPropertyChanged(nameof(MessageFontSize));
                 OnPropertyChanged(nameof(BubblePadding));
                 OnPropertyChanged(nameof(IsRich));
+                RefreshChecklist();
                 TryLoadLinkPreview();
             }
         }
@@ -871,6 +930,161 @@ public class ChatMessage : INotifyPropertyChanged
     public bool HasText => !string.IsNullOrWhiteSpace(DisplayText);
 
     [JsonIgnore]
+    public bool HasRegularText => !IsChecklist && HasText;
+
+    private bool _isChecklist;
+    [JsonIgnore]
+    public bool IsChecklist
+    {
+        get => _isChecklist;
+        private set
+        {
+            if (SetField(ref _isChecklist, value))
+            {
+                OnPropertyChanged(nameof(HasRegularText));
+            }
+        }
+    }
+
+    private string _checklistTitle = string.Empty;
+    [JsonIgnore]
+    public string ChecklistTitle
+    {
+        get => _checklistTitle;
+        private set
+        {
+            if (SetField(ref _checklistTitle, value))
+            {
+                OnPropertyChanged(nameof(HasChecklistTitle));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasChecklistTitle => !string.IsNullOrWhiteSpace(_checklistTitle);
+
+    [JsonIgnore]
+    public ObservableCollection<ChecklistItemModel> ChecklistItems { get; } = new();
+
+    [JsonIgnore]
+    public string ChecklistProgressText
+    {
+        get
+        {
+            int total = ChecklistItems.Count;
+            if (total == 0) return string.Empty;
+            int done = ChecklistItems.Count(i => i.IsChecked);
+            return $"{done} / {total}";
+        }
+    }
+
+    [JsonIgnore]
+    public double ChecklistProgressRatio
+    {
+        get
+        {
+            int total = ChecklistItems.Count;
+            if (total == 0) return 0;
+            return (double)ChecklistItems.Count(i => i.IsChecked) / total;
+        }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex ChecklistLineRegex =
+        new(@"^\s*(?:[-*]\s*)?(?:\[([ xX✓✔])\]\s*|([☐☑✓✔])\s+)(.+)$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static readonly System.Text.RegularExpressions.Regex ChecklistMetaPrefixRegex =
+        new(@"^(?:\[(?:LIST_STYLE|COLOR):[^\]]*\]\s*)+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    public void RefreshChecklist()
+    {
+        ChecklistItems.Clear();
+        string raw = DisplayText ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(raw) || IsRich)
+        {
+            IsChecklist = false;
+            ChecklistTitle = string.Empty;
+            return;
+        }
+
+        string clean = ChecklistMetaPrefixRegex.Replace(raw, string.Empty);
+        var lines = clean.Replace("\r\n", "\n").Split('\n');
+        var parsed = new List<ChecklistItemModel>();
+        string? title = null;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i];
+            var match = ChecklistLineRegex.Match(line);
+            if (match.Success)
+            {
+                string mark = !string.IsNullOrEmpty(match.Groups[1].Value) ? match.Groups[1].Value : match.Groups[2].Value;
+                bool isChecked = mark == "x" || mark == "X" || mark == "✓" || mark == "✔" || mark == "☑";
+                parsed.Add(new ChecklistItemModel
+                {
+                    LineIndex = i,
+                    IsChecked = isChecked,
+                    Text = match.Groups[3].Value.Trim(),
+                    ParentMessage = this
+                });
+            }
+            else if (parsed.Count == 0 && title == null && !string.IsNullOrWhiteSpace(line))
+            {
+                title = line.Trim();
+            }
+        }
+
+        if (parsed.Count == 0)
+        {
+            IsChecklist = false;
+            ChecklistTitle = string.Empty;
+            return;
+        }
+
+        foreach (var item in parsed)
+        {
+            ChecklistItems.Add(item);
+        }
+        ChecklistTitle = title ?? string.Empty;
+        IsChecklist = true;
+        OnPropertyChanged(nameof(ChecklistProgressText));
+        OnPropertyChanged(nameof(ChecklistProgressRatio));
+    }
+
+    public string ToggleChecklistLine(int lineIndex)
+    {
+        string raw = _text ?? string.Empty;
+        var lines = raw.Replace("\r\n", "\n").Split('\n');
+        string prefix = string.Empty;
+        if (lines.Length > 0)
+        {
+            var m = ChecklistMetaPrefixRegex.Match(lines[0]);
+            if (m.Success)
+            {
+                prefix = m.Value;
+                lines[0] = lines[0].Substring(prefix.Length);
+            }
+        }
+
+        if (lineIndex >= 0 && lineIndex < lines.Length)
+        {
+            var match = ChecklistLineRegex.Match(lines[lineIndex]);
+            if (match.Success)
+            {
+                string mark = !string.IsNullOrEmpty(match.Groups[1].Value) ? match.Groups[1].Value : match.Groups[2].Value;
+                bool wasChecked = mark == "x" || mark == "X" || mark == "✓" || mark == "✔" || mark == "☑";
+                string itemText = match.Groups[3].Value.Trim();
+                lines[lineIndex] = $"- [{(wasChecked ? " " : "x")}] {itemText}";
+            }
+        }
+
+        if (!string.IsNullOrEmpty(prefix) && lines.Length > 0)
+        {
+            lines[0] = prefix + lines[0];
+        }
+        return string.Join("\n", lines);
+    }
+
+    [JsonIgnore]
     public bool IsEmojiOnly => IsEmojiOnlyString(DisplayText, out _);
 
     [JsonIgnore]
@@ -1032,4 +1246,28 @@ public class ChatMessage : INotifyPropertyChanged
         OnPropertyChanged(name);
         return true;
     }
+}
+
+public class ChecklistItemModel : INotifyPropertyChanged
+{
+    private bool _isChecked;
+    public int LineIndex { get; set; }
+    public string Text { get; set; } = string.Empty;
+    [JsonIgnore]
+    public ChatMessage? ParentMessage { get; set; }
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (_isChecked != value)
+            {
+                _isChecked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+            }
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }

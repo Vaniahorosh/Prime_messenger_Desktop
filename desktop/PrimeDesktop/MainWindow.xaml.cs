@@ -30,6 +30,74 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         App.Log("MainWindow Initialized");
+        if (DataContext is MainViewModel mainVm)
+        {
+            mainVm.ScrollToMessageRequested += id => Dispatcher.BeginInvoke(() => ScrollToMessageById(id));
+        }
+        PreviewKeyDown += (s, e) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            if (e.Key == Key.OemComma && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                vm.ToggleSettingsCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.K && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                if (!vm.IsSidebarRailMode)
+                {
+                    vm.OpenSearchCommand.Execute(null);
+                    e.Handled = true;
+                }
+            }
+            else if ((e.Key == Key.Up || e.Key == Key.Down) && (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt)
+            {
+                if (vm.FilteredChats.Count > 0)
+                {
+                    int idx = vm.SelectedChat != null ? vm.FilteredChats.IndexOf(vm.SelectedChat) : -1;
+                    int nextIdx = e.Key == Key.Down
+                        ? (idx + 1) % vm.FilteredChats.Count
+                        : (idx <= 0 ? vm.FilteredChats.Count - 1 : idx - 1);
+                    vm.SelectedChat = vm.FilteredChats[nextIdx];
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                if (vm.SelectedChat != null)
+                {
+                    vm.ToggleChatSearchCommand.Execute(null);
+                    if (vm.IsChatSearchOpen)
+                    {
+                        Dispatcher.BeginInvoke(() => ChatSearchBox?.Focus());
+                    }
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Escape)
+            {
+                if (vm.IsForwardDialogOpen)
+                {
+                    vm.CloseForwardDialogCommand.Execute(null);
+                    e.Handled = true;
+                }
+                else if (vm.IsChecklistDialogOpen)
+                {
+                    vm.CloseChecklistDialogCommand.Execute(null);
+                    e.Handled = true;
+                }
+                else if (vm.IsDiscoveryOpen)
+                {
+                    vm.CloseDeviceDiscoveryCommand.Execute(null);
+                    e.Handled = true;
+                }
+                else if (vm.IsChatSearchOpen)
+                {
+                    vm.CloseChatSearchCommand.Execute(null);
+                    e.Handled = true;
+                }
+            }
+        };
         Closing += (s, e) =>
         {
             if (!_isExplicitExit)
@@ -804,47 +872,57 @@ public partial class MainWindow : Window
     {
         if (sender is FrameworkElement fe && fe.Tag is string replyId && !string.IsNullOrWhiteSpace(replyId))
         {
-            var vm = DataContext as ViewModels.MainViewModel;
-            if (vm?.SelectedChat != null)
-            {
-                var targetMsg = vm.SelectedChat.Messages.FirstOrDefault(m => m.Id == replyId);
-                if (targetMsg != null)
-                {
-                    int index = vm.SelectedChat.Messages.IndexOf(targetMsg);
-                    if (index >= 0)
-                    {
-                        var vsp = FindVisualChild<System.Windows.Controls.VirtualizingStackPanel>(MessagesItemsControl);
-                        if (vsp != null)
-                        {
-                            var method = typeof(System.Windows.Controls.VirtualizingStackPanel).GetMethod("BringIndexIntoView",
-                                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
-                            method?.Invoke(vsp, new object[] { index });
-                        }
-                        else if (MessagesScrollViewer != null && vm.SelectedChat.Messages.Count > 0)
-                        {
-                            double ratio = (double)index / vm.SelectedChat.Messages.Count;
-                            MessagesScrollViewer.ScrollToVerticalOffset(ratio * MessagesScrollViewer.ScrollableHeight);
-                        }
-
-                        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
-                        {
-                            MessagesItemsControl?.UpdateLayout();
-                            var container = MessagesItemsControl?.ItemContainerGenerator.ContainerFromItem(targetMsg) as FrameworkElement;
-                            if (container != null)
-                            {
-                                container.BringIntoView();
-                                var anim = new System.Windows.Media.Animation.DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(280))
-                                {
-                                    AutoReverse = true,
-                                    RepeatBehavior = new System.Windows.Media.Animation.RepeatBehavior(2)
-                                };
-                                container.BeginAnimation(UIElement.OpacityProperty, anim);
-                            }
-                        });
-                    }
-                }
-            }
+            ScrollToMessageById(replyId);
         }
+    }
+
+    private void PinnedBanner_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string pinnedId && !string.IsNullOrWhiteSpace(pinnedId))
+        {
+            ScrollToMessageById(pinnedId);
+        }
+    }
+
+    private void ScrollToMessageById(string messageId)
+    {
+        var vm = DataContext as ViewModels.MainViewModel;
+        if (vm?.SelectedChat == null) return;
+
+        var targetMsg = vm.SelectedChat.Messages.FirstOrDefault(m => m.Id == messageId);
+        if (targetMsg == null) return;
+
+        int index = vm.SelectedChat.Messages.IndexOf(targetMsg);
+        if (index < 0) return;
+
+        var vsp = FindVisualChild<System.Windows.Controls.VirtualizingStackPanel>(MessagesItemsControl);
+        if (vsp != null)
+        {
+            var method = typeof(System.Windows.Controls.VirtualizingStackPanel).GetMethod("BringIndexIntoView",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            method?.Invoke(vsp, new object[] { index });
+        }
+        else if (MessagesScrollViewer != null && vm.SelectedChat.Messages.Count > 0)
+        {
+            double ratio = (double)index / vm.SelectedChat.Messages.Count;
+            MessagesScrollViewer.ScrollToVerticalOffset(ratio * MessagesScrollViewer.ScrollableHeight);
+        }
+
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            MessagesItemsControl?.UpdateLayout();
+            var container = MessagesItemsControl?.ItemContainerGenerator.ContainerFromItem(targetMsg) as FrameworkElement;
+            if (container != null)
+            {
+                container.BringIntoView();
+                var anim = new System.Windows.Media.Animation.DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(280))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = new System.Windows.Media.Animation.RepeatBehavior(2)
+                };
+                container.BeginAnimation(UIElement.OpacityProperty, anim);
+            }
+        });
     }
 
     private static T? FindVisualChild<T>(DependencyObject? parent) where T : DependencyObject
@@ -874,6 +952,7 @@ public partial class MainWindow : Window
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             e.Effects = DragDropEffects.Copy;
+            if (ChatDropOverlay != null) ChatDropOverlay.Visibility = Visibility.Visible;
             e.Handled = true;
         }
         else
@@ -882,8 +961,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ChatArea_DragLeave(object sender, DragEventArgs e)
+    {
+        if (ChatDropOverlay != null) ChatDropOverlay.Visibility = Visibility.Collapsed;
+    }
+
     private void ChatArea_Drop(object sender, DragEventArgs e)
     {
+        if (ChatDropOverlay != null) ChatDropOverlay.Visibility = Visibility.Collapsed;
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             string[]? files = e.Data.GetData(DataFormats.FileDrop) as string[];
@@ -992,9 +1077,28 @@ public partial class MainWindow : Window
                 {
                     UpdateResponsiveLayout(ActualWidth);
                 }
+
+                if (args.PropertyName == nameof(MainViewModel.SelectedChat) && vm.SelectedChat != null)
+                {
+                    Dispatcher.BeginInvoke(() => PlayElementEntrance(MessagesItemsControl, MessagesHostTranslate, 10.0, 160));
+                }
+                else if (args.PropertyName == nameof(MainViewModel.SelectedProfileTab))
+                {
+                    Dispatcher.BeginInvoke(() => PlayElementEntrance(ProfileTabContentHost, ProfileTabContentTranslate, 8.0, 150));
+                }
             };
             UpdateResponsiveLayout(ActualWidth);
         }
+    }
+
+    private void PlayElementEntrance(UIElement? element, System.Windows.Media.TranslateTransform? translate, double offsetY, int durationMs)
+    {
+        if (element == null || translate == null) return;
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        var fade = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(durationMs)) { EasingFunction = ease };
+        var slide = new System.Windows.Media.Animation.DoubleAnimation(offsetY, 0.0, TimeSpan.FromMilliseconds(durationMs)) { EasingFunction = ease };
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
+        translate.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, slide);
     }
 
     private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)

@@ -20,6 +20,9 @@ public enum PacketType : byte
     Reaction = 0x0D,
     File = 0x0E,
     ProfileUpdate = 0x0F,
-    Voice = 0x10,
+    Voice = 0x10, // Note: Android uses 0x10 for TYPE_SYNC_DELETIONS and sends voice via 0x0E (File)
+    Cover = 0x11,
+    StickerPack = 0x12,
+    StickerPackRequest = 0x13,
     KeepAlive = 0xFE
 }

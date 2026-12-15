@@ -86,6 +86,99 @@ public class MainViewModel : ViewModelBase
     private DateTime _lastActivitySentTime = DateTime.MinValue;
     private System.Windows.Threading.DispatcherTimer? _myActivityIdleTimer;
 
+    private string _activeChatFilter = "All";
+    public string ActiveChatFilter
+    {
+        get => _activeChatFilter;
+        set
+        {
+            if (SetProperty(ref _activeChatFilter, value))
+            {
+                OnPropertyChanged(nameof(IsFilterAll));
+                OnPropertyChanged(nameof(IsFilterOnline));
+                OnPropertyChanged(nameof(IsFilterUnread));
+                OnPropertyChanged(nameof(IsFilterArchive));
+                ApplySearchFilter();
+            }
+        }
+    }
+
+    public bool IsFilterAll => _activeChatFilter == "All";
+    public bool IsFilterOnline => _activeChatFilter == "Online";
+    public bool IsFilterUnread => _activeChatFilter == "Unread";
+    public bool IsFilterArchive => _activeChatFilter == "Archive";
+    public int ArchivedChatsCount => _allChats.Count(c => c.IsArchived);
+    public bool HasArchivedChats => ArchivedChatsCount > 0;
+    public int TotalUnreadCount => _allChats.Where(c => !c.IsArchived).Sum(c => c.UnreadCount);
+    public bool HasTotalUnread => TotalUnreadCount > 0;
+    public string WindowTitle => TotalUnreadCount > 0 ? $"Prime Desktop ({TotalUnreadCount})" : "Prime Desktop";
+
+    public event Action<string>? ScrollToMessageRequested;
+
+    private bool _isChatSearchOpen;
+    public bool IsChatSearchOpen
+    {
+        get => _isChatSearchOpen;
+        set
+        {
+            if (SetProperty(ref _isChatSearchOpen, value) && !value)
+            {
+                ChatSearchQuery = string.Empty;
+            }
+        }
+    }
+
+    private string _chatSearchQuery = string.Empty;
+    public string ChatSearchQuery
+    {
+        get => _chatSearchQuery;
+        set
+        {
+            if (SetProperty(ref _chatSearchQuery, value))
+            {
+                UpdateChatSearchMatches();
+            }
+        }
+    }
+
+    private List<string> _chatSearchMatchIds = new();
+    private int _chatSearchMatchIndex = -1;
+    private string _chatSearchStatusText = string.Empty;
+    public string ChatSearchStatusText
+    {
+        get => _chatSearchStatusText;
+        set => SetProperty(ref _chatSearchStatusText, value);
+    }
+
+    private bool _isForwardDialogOpen;
+    public bool IsForwardDialogOpen
+    {
+        get => _isForwardDialogOpen;
+        set => SetProperty(ref _isForwardDialogOpen, value);
+    }
+
+    private string _forwardSearchQuery = string.Empty;
+    public string ForwardSearchQuery
+    {
+        get => _forwardSearchQuery;
+        set
+        {
+            if (SetProperty(ref _forwardSearchQuery, value))
+            {
+                RefreshForwardCandidateChats();
+            }
+        }
+    }
+
+    private ObservableCollection<ChatItem> _forwardCandidateChats = new();
+    public ObservableCollection<ChatItem> ForwardCandidateChats
+    {
+        get => _forwardCandidateChats;
+        set => SetProperty(ref _forwardCandidateChats, value);
+    }
+
+    private ChatMessage? _messageToForward;
+
     public ObservableCollection<ChatItem> FilteredChats
 
     {
@@ -103,7 +196,7 @@ public class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _selectedChat, value))
             {
-                _audioService.Stop();
+                IsChatSearchOpen = false;
                 if (_selectedChat != null)
                 {
                     IsReadingMode = false;
@@ -746,6 +839,60 @@ public class MainViewModel : ViewModelBase
     // Commands
 
     public ICommand SendMessageCommand { get; }
+    private ChatMessage? _activeAudioMessage;
+    public ChatMessage? ActiveAudioMessage
+    {
+        get => _activeAudioMessage;
+        set
+        {
+            if (SetProperty(ref _activeAudioMessage, value))
+            {
+                OnPropertyChanged(nameof(IsMiniPlayerVisible));
+                OnPropertyChanged(nameof(MiniPlayerTitle));
+                OnPropertyChanged(nameof(MiniPlayerSubtitle));
+            }
+        }
+    }
+
+    public bool IsMiniPlayerVisible => _activeAudioMessage != null && !IsSidebarRailMode;
+    public string MiniPlayerTitle => _activeAudioMessage == null
+        ? string.Empty
+        : (_activeAudioMessage.IsMusic ? (_activeAudioMessage.FileName ?? "Аудиозапись") : $"Голосовое · {_activeAudioMessage.Sender}");
+    public string MiniPlayerSubtitle => _activeAudioMessage?.DisplayPlayTime ?? string.Empty;
+
+    public ICommand ToggleMiniPlayerPlayCommand { get; }
+    public ICommand CloseMiniPlayerCommand { get; }
+    public ICommand CycleMiniPlayerSpeedCommand { get; }
+
+    private bool _isChecklistDialogOpen;
+    public bool IsChecklistDialogOpen
+    {
+        get => _isChecklistDialogOpen;
+        set => SetProperty(ref _isChecklistDialogOpen, value);
+    }
+
+    private string _checklistDraftTitle = string.Empty;
+    public string ChecklistDraftTitle
+    {
+        get => _checklistDraftTitle;
+        set => SetProperty(ref _checklistDraftTitle, value);
+    }
+
+    private string _checklistDraftLines = string.Empty;
+    public string ChecklistDraftLines
+    {
+        get => _checklistDraftLines;
+        set => SetProperty(ref _checklistDraftLines, value);
+    }
+
+    public ICommand ToggleChecklistItemCommand { get; }
+    public ICommand OpenChecklistDialogCommand { get; }
+    public ICommand CloseChecklistDialogCommand { get; }
+    public ICommand SendChecklistCommand { get; }
+    public ICommand PickMyCoverCommand { get; }
+    public ICommand ClearMyCoverCommand { get; }
+    public ICommand SelectAvatarFrameCommand { get; }
+
     public ICommand ToggleRichFormattingCommand { get; }
     public ICommand InsertRichFormatCommand { get; }
 
@@ -1058,6 +1205,21 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    public string MyBio
+    {
+        get => Settings.MyBio;
+        set
+        {
+            if (Settings.MyBio != value)
+            {
+                Settings.MyBio = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(Settings));
+                DebounceSaveAndBroadcastProfile();
+            }
+        }
+    }
+
     private void DebounceSaveAndBroadcastProfile()
     {
         _profileBroadcastCts?.Cancel();
@@ -1071,6 +1233,7 @@ public class MainViewModel : ViewModelBase
                 if (!token.IsCancellationRequested)
                 {
                     await _storageService.SaveSettingsAsync(Settings);
+                    CaptureSettingsSnapshot();
                     await BroadcastMyProfileAndAvatarAsync();
                 }
             }
@@ -1205,6 +1368,33 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    public bool IsBubbleStyleClassic
+    {
+        get => string.IsNullOrWhiteSpace(Settings.BubbleStyle) || Settings.BubbleStyle == "Classic";
+        set { if (value) SetBubbleStyle("Classic"); }
+    }
+
+    public bool IsBubbleStyleGlass
+    {
+        get => Settings.BubbleStyle == "Glass";
+        set { if (value) SetBubbleStyle("Glass"); }
+    }
+
+    public bool IsBubbleStyleOutlined
+    {
+        get => Settings.BubbleStyle == "Outlined";
+        set { if (value) SetBubbleStyle("Outlined"); }
+    }
+
+    private void SetBubbleStyle(string style)
+    {
+        Settings.BubbleStyle = style;
+        OnPropertyChanged(nameof(IsBubbleStyleClassic));
+        OnPropertyChanged(nameof(IsBubbleStyleGlass));
+        OnPropertyChanged(nameof(IsBubbleStyleOutlined));
+        _ = _storageService.SaveSettingsAsync(Settings);
+    }
+
     public bool IsLightThemeSelected
     {
         get => Settings.ThemeMode == "light";
@@ -1274,6 +1464,18 @@ public class MainViewModel : ViewModelBase
     public ICommand ToggleVoiceSpeedCommand { get; }
     public ICommand TestNotificationSoundCommand { get; }
     public ICommand ToggleMuteChatCommand { get; }
+    public ICommand MarkChatAsReadCommand { get; }
+    public ICommand SetChatFilterCommand { get; }
+    public ICommand TogglePinChatCommand { get; }
+    public ICommand ToggleArchiveChatCommand { get; }
+    public ICommand PinMessageCommand { get; }
+    public ICommand UnpinMessageCommand { get; }
+    public ICommand ToggleChatSearchCommand { get; }
+    public ICommand CloseChatSearchCommand { get; }
+    public ICommand NextChatSearchMatchCommand { get; }
+    public ICommand PrevChatSearchMatchCommand { get; }
+    public ICommand ConfirmForwardToChatCommand { get; }
+    public ICommand CloseForwardDialogCommand { get; }
     public ICommand ClearChatMessagesCommand { get; }
     public ICommand CopyChatInfoCommand { get; }
 
@@ -1629,6 +1831,10 @@ public class MainViewModel : ViewModelBase
 
         _audioService.PlaybackStateChanged += (msg) =>
         {
+            RunOnUIThread(() =>
+            {
+                ActiveAudioMessage = msg;
+            });
             if (msg != null)
             {
                 SendMyActivityState(msg.IsMusic ? "LISTENING_MUSIC" : "LISTENING_AUDIO");
@@ -1638,6 +1844,145 @@ public class MainViewModel : ViewModelBase
                 SendMyActivityState("IDLE", true);
             }
         };
+
+        ToggleMiniPlayerPlayCommand = new RelayCommand(_ =>
+        {
+            if (ActiveAudioMessage != null)
+            {
+                _audioService.TogglePlay(ActiveAudioMessage);
+            }
+        });
+
+        ToggleChecklistItemCommand = new RelayCommand(async param =>
+        {
+            if (param is not ChecklistItemModel item || item.ParentMessage == null || SelectedChat == null) return;
+            var msg = item.ParentMessage;
+            if (!msg.IsFromMe) return;
+            string updatedText = msg.ToggleChecklistLine(item.LineIndex);
+            msg.Text = updatedText;
+            _ = _storageService.SaveChatsAsync(_allChats);
+
+            try
+            {
+                string targetAddr = !string.IsNullOrWhiteSpace(SelectedChat.DeviceAddress) ? SelectedChat.DeviceAddress : SelectedChat.PeerId;
+                byte[] editPayload = PrimePacket.BuildEditMessagePayload(msg.Id, updatedText);
+                await SendNetworkPacketAsync(targetAddr, PacketType.Edit, editPayload);
+            }
+            catch { }
+        });
+
+        OpenChecklistDialogCommand = new RelayCommand(_ =>
+        {
+            if (!HasSelectedChat) return;
+            IsAttachmentTrayOpen = false;
+            ChecklistDraftTitle = string.Empty;
+            ChecklistDraftLines = string.Empty;
+            IsChecklistDialogOpen = true;
+        });
+
+        CloseChecklistDialogCommand = new RelayCommand(_ =>
+        {
+            IsChecklistDialogOpen = false;
+        });
+
+        SelectAvatarFrameCommand = new RelayCommand(param =>
+        {
+            if (param is string frameKey && !string.IsNullOrWhiteSpace(frameKey))
+            {
+                Settings.MyAvatarFrame = frameKey;
+                OnPropertyChanged(nameof(Settings));
+                DebounceSaveAndBroadcastProfile();
+            }
+        });
+
+        PickMyCoverCommand = new RelayCommand(async _ =>
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Выберите обложку профиля",
+                Filter = "Изображения|*.jpg;*.jpeg;*.png;*.webp;*.bmp"
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                Directory.CreateDirectory(StorageService.MediaDirectory);
+                string destPath = Path.Combine(StorageService.MediaDirectory, $"my_cover_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}{Path.GetExtension(dlg.FileName)}");
+                File.Copy(dlg.FileName, destPath, true);
+                Settings.MyCoverPath = destPath;
+                await _storageService.SaveSettingsAsync(Settings);
+                CaptureSettingsSnapshot();
+
+                byte[] coverBytes = File.ReadAllBytes(destPath);
+                foreach (var c in _allChats.Where(c => c.ConnectionState == DeviceConnectionState.Connected))
+                {
+                    string targetAddr = !string.IsNullOrWhiteSpace(c.DeviceAddress) ? c.DeviceAddress : c.PeerId;
+                    _ = SendNetworkPacketAsync(targetAddr, PacketType.Cover, coverBytes);
+                }
+                StatusMessage = "Обложка профиля обновлена";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Ошибка загрузки обложки: {ex.Message}";
+            }
+        });
+
+        ClearMyCoverCommand = new RelayCommand(async _ =>
+        {
+            Settings.MyCoverPath = null;
+            await _storageService.SaveSettingsAsync(Settings);
+            CaptureSettingsSnapshot();
+            foreach (var c in _allChats.Where(c => c.ConnectionState == DeviceConnectionState.Connected))
+            {
+                string targetAddr = !string.IsNullOrWhiteSpace(c.DeviceAddress) ? c.DeviceAddress : c.PeerId;
+                _ = SendNetworkPacketAsync(targetAddr, PacketType.Cover, Array.Empty<byte>());
+            }
+            StatusMessage = "Обложка профиля удалена";
+        });
+
+        SendChecklistCommand = new RelayCommand(async _ =>
+        {
+            if (SelectedChat == null || string.IsNullOrWhiteSpace(ChecklistDraftLines)) return;
+            var lines = ChecklistDraftLines.Replace("\r\n", "\n")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(l => l.Trim())
+                .Where(l => !string.IsNullOrEmpty(l))
+                .Take(30)
+                .ToList();
+            if (lines.Count == 0) return;
+
+            var sb = new System.Text.StringBuilder();
+            if (!string.IsNullOrWhiteSpace(ChecklistDraftTitle))
+            {
+                sb.AppendLine(ChecklistDraftTitle.Trim());
+            }
+            for (int i = 0; i < lines.Count; i++)
+            {
+                sb.Append("- [ ] ").Append(lines[i]);
+                if (i < lines.Count - 1) sb.Append('\n');
+            }
+
+            IsChecklistDialogOpen = false;
+            InputMessageText = sb.ToString();
+            await SendTextMessageAsync();
+        });
+
+        CloseMiniPlayerCommand = new RelayCommand(_ =>
+        {
+            _audioService.Stop();
+            ActiveAudioMessage = null;
+        });
+
+        CycleMiniPlayerSpeedCommand = new RelayCommand(_ =>
+        {
+            if (ActiveAudioMessage == null) return;
+            double next = ActiveAudioMessage.PlaybackSpeed switch
+            {
+                < 1.25 => 1.5,
+                < 1.75 => 2.0,
+                _ => 1.0
+            };
+            _audioService.SetSpeed(ActiveAudioMessage, next);
+        });
 
         SendMessageCommand = new RelayCommand(async () => await SendTextMessageAsync(), () => HasSelectedChat && CanSendMessage);
 
@@ -1728,21 +2073,32 @@ public class MainViewModel : ViewModelBase
         {
             if (param is ChatMessage msg && SelectedChat != null)
             {
+                if (!msg.IsFromMe)
+                {
+                    StatusMessage = "Нельзя удалять сообщения собеседника";
+                    return;
+                }
                 SelectedChat.Messages.Remove(msg);
+                if (SelectedChat.PinnedMessageId == msg.Id)
+                {
+                    SelectedChat.PinnedMessageId = null;
+                    SelectedChat.PinnedMessageText = null;
+                    SelectedChat.PinnedMessageSender = null;
+                }
+                if (ReplyMessage?.Id == msg.Id) ReplyMessage = null;
+                if (EditingMessage?.Id == msg.Id) EditingMessage = null;
+
                 var lastMsg = SelectedChat.Messages.LastOrDefault();
                 SelectedChat.LastMessage = FormatMessageSummary(lastMsg);
                 SelectedChat.LastMessageTime = lastMsg?.FormattedTime ?? "";
 
-                if (msg.IsFromMe)
+                byte[] delPayload = System.Text.Encoding.UTF8.GetBytes(msg.Id);
+                try
                 {
-                    byte[] delPayload = System.Text.Encoding.UTF8.GetBytes(msg.Id);
-                    try
-                    {
-                        string targetAddr = !string.IsNullOrWhiteSpace(SelectedChat.DeviceAddress) ? SelectedChat.DeviceAddress : SelectedChat.PeerId;
-                        await SendNetworkPacketAsync(targetAddr, PacketType.DeleteMessage, delPayload);
-                    }
-                    catch { }
+                    string targetAddr = !string.IsNullOrWhiteSpace(SelectedChat.DeviceAddress) ? SelectedChat.DeviceAddress : SelectedChat.PeerId;
+                    await SendNetworkPacketAsync(targetAddr, PacketType.DeleteMessage, delPayload);
                 }
+                catch { }
 
                 await _storageService.SaveChatsAsync(_allChats);
             }
@@ -2165,12 +2521,120 @@ public class MainViewModel : ViewModelBase
             }
         });
 
+        MarkChatAsReadCommand = new RelayCommand(param =>
+        {
+            var chat = param as ChatItem ?? SelectedChat;
+            if (chat == null || chat.UnreadCount == 0) return;
+            chat.UnreadCount = 0;
+            _ = _storageService.SaveChatsAsync(_allChats);
+            if (IsFilterUnread) ApplySearchFilter();
+        });
+
+        SetChatFilterCommand = new RelayCommand(param =>
+        {
+            if (param is string filter && !string.IsNullOrWhiteSpace(filter))
+            {
+                ActiveChatFilter = filter;
+            }
+        });
+
+        TogglePinChatCommand = new RelayCommand(param =>
+        {
+            var chat = param as ChatItem ?? SelectedChat;
+            if (chat == null) return;
+            chat.IsPinned = !chat.IsPinned;
+            chat.PinnedTimestamp = chat.IsPinned ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : 0;
+            ApplySearchFilter();
+            _ = _storageService.SaveChatsAsync(_allChats);
+            StatusMessage = chat.IsPinned ? $"Чат '{chat.DisplayName}' закреплён" : $"Чат '{chat.DisplayName}' откреплён";
+        });
+
+        ToggleArchiveChatCommand = new RelayCommand(param =>
+        {
+            var chat = param as ChatItem ?? SelectedChat;
+            if (chat == null) return;
+            chat.IsArchived = !chat.IsArchived;
+            if (chat.IsArchived && chat.IsPinned)
+            {
+                chat.IsPinned = false;
+                chat.PinnedTimestamp = 0;
+            }
+            OnPropertyChanged(nameof(ArchivedChatsCount));
+            OnPropertyChanged(nameof(HasArchivedChats));
+            if (chat.IsArchived && SelectedChat == chat && !IsFilterArchive)
+            {
+                SelectedChat = null;
+            }
+            ApplySearchFilter();
+            _ = _storageService.SaveChatsAsync(_allChats);
+            StatusMessage = chat.IsArchived ? $"Чат '{chat.DisplayName}' перемещён в архив" : $"Чат '{chat.DisplayName}' возвращён из архива";
+        });
+
+        PinMessageCommand = new RelayCommand(param =>
+        {
+            if (param is not ChatMessage msg || SelectedChat == null) return;
+            SelectedChat.PinnedMessageId = msg.Id;
+            SelectedChat.PinnedMessageSender = msg.IsFromMe ? Settings.MyDisplayName : SelectedChat.DisplayName;
+            string preview = !string.IsNullOrWhiteSpace(msg.Text)
+                ? msg.Text
+                : (msg.IsVideoNote ? "Видеосообщение" : msg.Type == PacketType.Voice ? "Голосовое сообщение" : msg.HasFileAttachmentCard ? (msg.FileName ?? "Файл") : "Медиавложение");
+            SelectedChat.PinnedMessageText = preview.Replace("\r", " ").Replace("\n", " ");
+            _ = _storageService.SaveChatsAsync(_allChats);
+            StatusMessage = "Сообщение закреплено";
+        });
+
+        UnpinMessageCommand = new RelayCommand(_ =>
+        {
+            if (SelectedChat == null) return;
+            SelectedChat.PinnedMessageId = null;
+            SelectedChat.PinnedMessageSender = null;
+            SelectedChat.PinnedMessageText = null;
+            _ = _storageService.SaveChatsAsync(_allChats);
+            StatusMessage = "Закреплённое сообщение снято";
+        });
+
+        ToggleChatSearchCommand = new RelayCommand(_ =>
+        {
+            if (SelectedChat == null) return;
+            IsChatSearchOpen = !IsChatSearchOpen;
+        });
+
+        CloseChatSearchCommand = new RelayCommand(_ =>
+        {
+            IsChatSearchOpen = false;
+        });
+
+        NextChatSearchMatchCommand = new RelayCommand(_ => NavigateChatSearchMatch(1));
+        PrevChatSearchMatchCommand = new RelayCommand(_ => NavigateChatSearchMatch(-1));
+
+        CloseForwardDialogCommand = new RelayCommand(_ =>
+        {
+            IsForwardDialogOpen = false;
+            _messageToForward = null;
+            ForwardSearchQuery = string.Empty;
+        });
+
+        ConfirmForwardToChatCommand = new RelayCommand(param =>
+        {
+            if (param is not ChatItem targetChat || _messageToForward == null) return;
+            var msg = _messageToForward;
+            IsForwardDialogOpen = false;
+            _messageToForward = null;
+            ForwardSearchQuery = string.Empty;
+
+            SelectedChat = targetChat;
+            PrepareForwardedMessage(msg);
+        });
+
         ClearChatMessagesCommand = new RelayCommand(async param =>
         {
             var chat = param as ChatItem ?? SelectedChat;
             if (chat != null)
             {
                 chat.Messages.Clear();
+                chat.PinnedMessageId = null;
+                chat.PinnedMessageText = null;
+                chat.PinnedMessageSender = null;
                 chat.LastMessage = "История сообщений очищена";
                 await _storageService.SaveChatsAsync(_allChats);
                 StatusMessage = $"История чата '{chat.DisplayName}' очищена";
@@ -2539,48 +3003,10 @@ public class MainViewModel : ViewModelBase
         {
             if (param is ChatMessage msg)
             {
-                if (msg.IsCollage && msg.CollagePaths != null && msg.CollagePaths.Count > 1)
-                {
-                    var validCollage = msg.CollagePaths.Where(File.Exists).ToList();
-                    if (validCollage.Count > 0)
-                    {
-                        long totalSize = 0;
-                        foreach (var fn in validCollage) { try { totalSize += new FileInfo(fn).Length; } catch { } }
-                        PendingAttachment = new PendingAttachment
-                        {
-                            Type = PacketType.Photo,
-                            IsCollage = validCollage.Count > 1,
-                            PrimaryFilePath = validCollage[0],
-                            FilePaths = validCollage,
-                            Title = $"[Переслано] Коллаж ({validCollage.Count})",
-                            Subtitle = PendingAttachment.FormatFileSize(totalSize),
-                            HasImageThumbnail = true
-                        };
-                    }
-                }
-                else if (!string.IsNullOrEmpty(msg.FilePath) && File.Exists(msg.FilePath))
-                {
-                    long size = 0;
-                    try { size = new FileInfo(msg.FilePath).Length; } catch { }
-                    PendingAttachment = new PendingAttachment
-                    {
-                        Type = msg.Type,
-                        IsCollage = false,
-                        PrimaryFilePath = msg.FilePath,
-                        FilePaths = new List<string> { msg.FilePath },
-                        Title = $"[Переслано] {msg.FileName ?? Path.GetFileName(msg.FilePath)}",
-                        Subtitle = PendingAttachment.FormatFileSize(size),
-                        HasImageThumbnail = msg.IsPhoto || msg.IsVideo
-                    };
-                }
-
-                if (!string.IsNullOrWhiteSpace(msg.Text))
-                {
-                    InputMessageText = string.IsNullOrEmpty(msg.FilePath) && (msg.CollagePaths == null || msg.CollagePaths.Count == 0)
-                        ? $"[Переслано от {msg.Sender}]: {msg.Text}"
-                        : msg.Text;
-                }
-                StatusMessage = "Сообщение готово к отправке / пересылке";
+                _messageToForward = msg;
+                ForwardSearchQuery = string.Empty;
+                RefreshForwardCandidateChats();
+                IsForwardDialogOpen = true;
             }
         });
 
@@ -2909,17 +3335,17 @@ public class MainViewModel : ViewModelBase
             var chats = await _storageService.LoadChatsAsync();
             App.Log($"[Init] Loaded {chats.Count} chats from storage.");
 
-            RunOnUIThread(() =>
+            var cleanChats = await Task.Run(() =>
             {
-                var cleanChats = new List<ChatItem>();
+                var result = new List<ChatItem>();
                 foreach (var c in chats)
                 {
                     if (IsSelfDevice(c.DeviceAddress, c.DisplayName, c.Username) || IsSelfDevice(c.PeerId, c.DisplayName, c.Username))
-           {
-               App.Log($"[Init] Filtering out self chat '{c.DisplayName}' ({c.PeerId}) from loaded storage.");
-               continue;
-           }
-           c.DeduplicateAvatarHistory();
+                    {
+                        App.Log($"[Init] Filtering out self chat '{c.DisplayName}' ({c.PeerId}) from loaded storage.");
+                        continue;
+                    }
+                    c.DeduplicateAvatarHistory();
                     ChatMessage? prevMsg = null;
                     for (int mi = 0; mi < c.Messages.Count; mi++)
                     {
@@ -2939,12 +3365,25 @@ public class MainViewModel : ViewModelBase
                             m.ShowDateHeader = false;
                             m.DateHeaderText = string.Empty;
                         }
+
+                        bool sameGroup = prevMsg != null &&
+                                         !m.ShowDateHeader &&
+                                         prevMsg.IsFromMe == m.IsFromMe &&
+                                         Math.Abs(m.Timestamp - prevMsg.Timestamp) <= 180_000;
+                        m.IsGroupedWithPrevious = sameGroup;
+                        if (prevMsg != null)
+                        {
+                            prevMsg.IsGroupedWithNext = sameGroup;
+                        }
+                        m.IsGroupedWithNext = false;
+
                         prevMsg = m;
 
                         if (m.CollagePaths != null && m.CollagePaths.Count > 1 && m.CollageItems.Count == 0)
                         {
                             m.RefreshCollageProperties();
                         }
+                        m.RefreshChecklist();
                         m.TryLoadLinkPreview();
 
                         if (m.IsVideoNote)
@@ -3002,8 +3441,8 @@ public class MainViewModel : ViewModelBase
                     }
 
                     // Repair display name if it was accidentally saved as a status message
-                    if (IsStatusKeyword(c.DisplayName) || 
-                        c.DisplayName == "Ошибка подключения" || 
+                    if (IsStatusKeyword(c.DisplayName) ||
+                        c.DisplayName == "Ошибка подключения" ||
                         c.DisplayName == "Установка связи...")
                     {
                         c.DisplayName = DeviceAnonymizer.SanitizeDisplayName(null, c.DeviceAddress);
@@ -3031,8 +3470,8 @@ public class MainViewModel : ViewModelBase
                         _bluetoothService.RegisterPeerAddress(c.PeerId, c.DeviceAddress);
                     }
 
-                    // Deduplicate against already processed chats in cleanChats
-                    var dup = cleanChats.FirstOrDefault(existing =>
+                    // Deduplicate against already processed chats in result
+                    var dup = result.FirstOrDefault(existing =>
                         existing.PeerId.Equals(c.PeerId, StringComparison.OrdinalIgnoreCase) ||
                         (!string.IsNullOrWhiteSpace(c.DeviceAddress) && !string.IsNullOrWhiteSpace(existing.DeviceAddress) &&
                          BluetoothRfcommService.NormalizeMacAddress(c.DeviceAddress).Equals(BluetoothRfcommService.NormalizeMacAddress(existing.DeviceAddress), StringComparison.OrdinalIgnoreCase)));
@@ -3044,10 +3483,14 @@ public class MainViewModel : ViewModelBase
                     }
                     else
                     {
-                        cleanChats.Add(c);
+                        result.Add(c);
                     }
                 }
+                return result;
+            });
 
+            RunOnUIThread(() =>
+            {
                 foreach (var c in cleanChats)
                 {
                     _allChats.Add(c);
@@ -3160,31 +3603,140 @@ public class MainViewModel : ViewModelBase
         }
     }
 
-    private void ApplySearchFilter()
-
+    private void UpdateChatSearchMatches()
     {
-        if (string.IsNullOrWhiteSpace(SearchQuery))
+        _chatSearchMatchIds.Clear();
+        _chatSearchMatchIndex = -1;
 
+        if (SelectedChat == null || string.IsNullOrWhiteSpace(_chatSearchQuery))
         {
-            FilteredChats = new ObservableCollection<ChatItem>(_allChats);
-
+            ChatSearchStatusText = string.Empty;
+            return;
         }
 
-        else
+        string q = _chatSearchQuery.Trim().ToLowerInvariant();
+        foreach (var m in SelectedChat.Messages)
+        {
+            bool textMatch = !string.IsNullOrEmpty(m.Text) && m.Text.ToLowerInvariant().Contains(q);
+            bool fileMatch = !string.IsNullOrEmpty(m.FileName) && m.FileName.ToLowerInvariant().Contains(q);
+            if (textMatch || fileMatch)
+            {
+                _chatSearchMatchIds.Add(m.Id);
+            }
+        }
 
+        if (_chatSearchMatchIds.Count == 0)
+        {
+            ChatSearchStatusText = "0 / 0";
+            return;
+        }
+
+        // Start from the most recent match
+        _chatSearchMatchIndex = _chatSearchMatchIds.Count - 1;
+        ChatSearchStatusText = $"{_chatSearchMatchIndex + 1} / {_chatSearchMatchIds.Count}";
+        ScrollToMessageRequested?.Invoke(_chatSearchMatchIds[_chatSearchMatchIndex]);
+    }
+
+    private void NavigateChatSearchMatch(int delta)
+    {
+        if (_chatSearchMatchIds.Count == 0) return;
+        _chatSearchMatchIndex = (_chatSearchMatchIndex + delta + _chatSearchMatchIds.Count) % _chatSearchMatchIds.Count;
+        ChatSearchStatusText = $"{_chatSearchMatchIndex + 1} / {_chatSearchMatchIds.Count}";
+        ScrollToMessageRequested?.Invoke(_chatSearchMatchIds[_chatSearchMatchIndex]);
+    }
+
+    private void RefreshForwardCandidateChats()
+    {
+        IEnumerable<ChatItem> source = _allChats.Where(c => !c.IsArchived);
+        if (!string.IsNullOrWhiteSpace(_forwardSearchQuery))
+        {
+            string q = _forwardSearchQuery.Trim().ToLowerInvariant();
+            source = source.Where(c =>
+                c.DisplayName.ToLowerInvariant().Contains(q) ||
+                c.Username.ToLowerInvariant().Contains(q));
+        }
+
+        ForwardCandidateChats = new ObservableCollection<ChatItem>(
+            source.OrderByDescending(c => c.IsPinned).ThenBy(c => c.DisplayName));
+    }
+
+    private void PrepareForwardedMessage(ChatMessage msg)
+    {
+        if (msg.IsCollage && msg.CollagePaths != null && msg.CollagePaths.Count > 1)
+        {
+            var validCollage = msg.CollagePaths.Where(File.Exists).ToList();
+            if (validCollage.Count > 0)
+            {
+                long totalSize = 0;
+                foreach (var fn in validCollage) { try { totalSize += new FileInfo(fn).Length; } catch { } }
+                PendingAttachment = new PendingAttachment
+                {
+                    Type = PacketType.Photo,
+                    IsCollage = validCollage.Count > 1,
+                    PrimaryFilePath = validCollage[0],
+                    FilePaths = validCollage,
+                    Title = $"[Переслано] Коллаж ({validCollage.Count})",
+                    Subtitle = PendingAttachment.FormatFileSize(totalSize),
+                    HasImageThumbnail = true
+                };
+            }
+        }
+        else if (!string.IsNullOrEmpty(msg.FilePath) && File.Exists(msg.FilePath))
+        {
+            long size = 0;
+            try { size = new FileInfo(msg.FilePath).Length; } catch { }
+            PendingAttachment = new PendingAttachment
+            {
+                Type = msg.Type,
+                IsCollage = false,
+                PrimaryFilePath = msg.FilePath,
+                FilePaths = new List<string> { msg.FilePath },
+                Title = $"[Переслано] {msg.FileName ?? Path.GetFileName(msg.FilePath)}",
+                Subtitle = PendingAttachment.FormatFileSize(size),
+                HasImageThumbnail = msg.IsPhoto || msg.IsVideo
+            };
+        }
+
+        if (!string.IsNullOrWhiteSpace(msg.Text))
+        {
+            InputMessageText = string.IsNullOrEmpty(msg.FilePath) && (msg.CollagePaths == null || msg.CollagePaths.Count == 0)
+                ? $"[Переслано от {msg.Sender}]: {msg.Text}"
+                : msg.Text;
+        }
+        StatusMessage = "Сообщение готово к отправке в выбранный чат";
+    }
+
+    private void ApplySearchFilter()
+    {
+        IEnumerable<ChatItem> source = _activeChatFilter switch
+        {
+            "Archive" => _allChats.Where(c => c.IsArchived),
+            "Online" => _allChats.Where(c => !c.IsArchived && (c.IsOnline || c.ConnectionState == DeviceConnectionState.Connected)),
+            "Unread" => _allChats.Where(c => !c.IsArchived && c.UnreadCount > 0),
+            _ => _allChats.Where(c => !c.IsArchived)
+        };
+
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
         {
             var query = SearchQuery.Trim().ToLowerInvariant();
-
-            var matches = _allChats.Where(c =>
+            source = source.Where(c =>
                 c.DisplayName.ToLowerInvariant().Contains(query) ||
                 c.Username.ToLowerInvariant().Contains(query) ||
                 c.LastMessage.ToLowerInvariant().Contains(query) ||
                 (c.Messages != null && c.Messages.Any(m => !string.IsNullOrEmpty(m.Text) && m.Text.ToLowerInvariant().Contains(query))));
-
-            FilteredChats = new ObservableCollection<ChatItem>(matches);
-
         }
 
+        var ordered = source
+            .OrderByDescending(c => c.IsPinned)
+            .ThenByDescending(c => c.IsPinned ? c.PinnedTimestamp : 0)
+            .ToList();
+
+        FilteredChats = new ObservableCollection<ChatItem>(ordered);
+        OnPropertyChanged(nameof(ArchivedChatsCount));
+        OnPropertyChanged(nameof(HasArchivedChats));
+        OnPropertyChanged(nameof(TotalUnreadCount));
+        OnPropertyChanged(nameof(HasTotalUnread));
+        OnPropertyChanged(nameof(WindowTitle));
     }
 
     public void RecordReactionUsage(string emoji)
@@ -4686,7 +5238,7 @@ public async Task SendTextMessageAsync()
             var targetChats = _allChats.Where(c => c.IsOnline || _bluetoothService.IsConnected(c.DeviceAddress) || _companionService.IsConnected(c.DeviceAddress)).ToList();
             if (targetChats.Count == 0) return;
 
-            byte[] profilePayload = PrimePacket.BuildProfileUpdatePayload(Settings.MyDisplayName, Settings.MyUsername);
+            byte[] profilePayload = PrimePacket.BuildProfileUpdatePayload(Settings.MyDisplayName, Settings.MyUsername, Settings.MyBio, Settings.MyAvatarFrame);
             foreach (var chat in targetChats)
             {
                 string addr = !string.IsNullOrWhiteSpace(chat.DeviceAddress) ? chat.DeviceAddress : chat.PeerId;
@@ -4797,7 +5349,7 @@ public async Task SendTextMessageAsync()
                     // 2. Send Profile & Avatar strictly to the connected device
                     try
                     {
-                        byte[] profilePayload = PrimePacket.BuildProfileUpdatePayload(Settings.MyDisplayName, Settings.MyUsername);
+                        byte[] profilePayload = PrimePacket.BuildProfileUpdatePayload(Settings.MyDisplayName, Settings.MyUsername, Settings.MyBio, Settings.MyAvatarFrame);
                         await SendNetworkPacketAsync(target, PacketType.ProfileUpdate, profilePayload);
                         await Task.Delay(150);
 
@@ -4943,9 +5495,13 @@ public async Task SendTextMessageAsync()
                         rawText.StartsWith("HANDSHAKE_ACK:", StringComparison.OrdinalIgnoreCase))
                     {
                         var (hName, hLogin, hPresence, hPlatform, hVersion, isAck) = PrimePacket.ParseHandshakePayload(payload);
+                        var (extUsername, extBio, extHasBio, extFrame) = PrimePacket.ParseExtendedProfileFields(payload);
 
                         if (!string.IsNullOrEmpty(hName)) chat.DisplayName = DeviceAnonymizer.SanitizeDisplayName(hName, fromAddress);
-                        if (!string.IsNullOrEmpty(hLogin)) chat.Username = DeviceAnonymizer.SanitizeUsername(hLogin, fromAddress);
+                        if (!string.IsNullOrEmpty(extUsername)) chat.Username = extUsername;
+                        else if (!string.IsNullOrEmpty(hLogin)) chat.Username = DeviceAnonymizer.SanitizeUsername(hLogin, fromAddress);
+                        if (extHasBio) chat.Bio = extBio ?? string.Empty;
+                        if (!string.IsNullOrEmpty(extFrame)) chat.AvatarFrame = extFrame;
                         if (!string.IsNullOrEmpty(hPlatform) && !hPlatform.Equals("unknown", StringComparison.OrdinalIgnoreCase))
                         {
                             chat.ClientPlatform = hPlatform;
@@ -4969,7 +5525,7 @@ public async Task SendTextMessageAsync()
                                 try
 
                                 {
-                                    byte[] ackBytes = PrimePacket.BuildHandshakePayload(Settings.MyDisplayName, Settings.MyUsername, isAck: true);
+                                    byte[] ackBytes = PrimePacket.BuildHandshakePayload(Settings.MyDisplayName, Settings.MyUsername, isAck: true, Settings.MyBio, Settings.MyAvatarFrame);
 
                                     string targetAddr = !string.IsNullOrWhiteSpace(chat.DeviceAddress) ? chat.DeviceAddress : chat.PeerId;
                                     await SendNetworkPacketAsync(targetAddr, PacketType.Text, ackBytes);
@@ -5328,6 +5884,14 @@ public async Task SendTextMessageAsync()
                     if (msgToDelete != null)
                     {
                         chat.Messages.Remove(msgToDelete);
+                        if (chat.PinnedMessageId == delId)
+                        {
+                            chat.PinnedMessageId = null;
+                            chat.PinnedMessageText = null;
+                            chat.PinnedMessageSender = null;
+                        }
+                        if (ReplyMessage?.Id == delId) ReplyMessage = null;
+                        if (EditingMessage?.Id == delId) EditingMessage = null;
                         var newLast = chat.Messages.LastOrDefault();
                         chat.LastMessage = FormatMessageSummary(newLast);
                         chat.LastMessageTime = newLast?.FormattedTime ?? "";
@@ -5336,6 +5900,58 @@ public async Task SendTextMessageAsync()
                     break;
 
                 case PacketType.Voice:
+                    // Android uses 0x10 for TYPE_SYNC_DELETIONS (UTF-8 list of deleted message IDs)
+                    if (payload != null && payload.Length > 0 && payload.Length < 65536)
+                    {
+                        bool looksLikeAudio = (payload.Length >= 8 && payload[4] == (byte)'f' && payload[5] == (byte)'t' && payload[6] == (byte)'y' && payload[7] == (byte)'p')
+                                           || (payload.Length >= 4 && payload[0] == (byte)'R' && payload[1] == (byte)'I' && payload[2] == (byte)'F' && payload[3] == (byte)'F')
+                                           || (payload.Length >= 4 && payload[0] == (byte)'O' && payload[1] == (byte)'g' && payload[2] == (byte)'g' && payload[3] == (byte)'S')
+                                           || (payload.Length >= 3 && payload[0] == (byte)'I' && payload[1] == (byte)'D' && payload[2] == (byte)'3');
+                        if (!looksLikeAudio)
+                        {
+                            string syncStr = System.Text.Encoding.UTF8.GetString(payload).Trim();
+                            if (syncStr.StartsWith("SYNC_DELETIONS:", StringComparison.OrdinalIgnoreCase) ||
+                                (syncStr.StartsWith("[") && syncStr.EndsWith("]")) ||
+                                !syncStr.Any(ch => char.IsControl(ch) && ch != '\r' && ch != '\n' && ch != '\t'))
+                            {
+                                if (syncStr.StartsWith("SYNC_DELETIONS:", StringComparison.OrdinalIgnoreCase))
+                                    syncStr = syncStr.Substring(15);
+                                syncStr = syncStr.Trim('[', ']', '"', ' ');
+                                var ids = syncStr.Split(new[] { '\n', '\r', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(s => s.Trim(' ', '"', '\''))
+                                    .Where(s => !string.IsNullOrEmpty(s))
+                                    .ToHashSet(StringComparer.Ordinal);
+                                if (ids.Count > 0)
+                                {
+                                    bool anyRemoved = false;
+                                    for (int ri = chat.Messages.Count - 1; ri >= 0; ri--)
+                                    {
+                                        if (ids.Contains(chat.Messages[ri].Id))
+                                        {
+                                            if (chat.PinnedMessageId == chat.Messages[ri].Id)
+                                            {
+                                                chat.PinnedMessageId = null;
+                                                chat.PinnedMessageText = null;
+                                                chat.PinnedMessageSender = null;
+                                            }
+                                            chat.Messages.RemoveAt(ri);
+                                            anyRemoved = true;
+                                        }
+                                    }
+                                    if (anyRemoved)
+                                    {
+                                        var nl = chat.Messages.LastOrDefault();
+                                        chat.LastMessage = FormatMessageSummary(nl);
+                                        chat.LastMessageTime = nl?.FormattedTime ?? "";
+                                        _ = _storageService.SaveChatsAsync(_allChats);
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (payload == null || payload.Length == 0) break;
 
                     string voiceDir = StorageService.MediaDirectory;
 
@@ -5409,10 +6025,16 @@ public async Task SendTextMessageAsync()
                 case PacketType.ProfileUpdate:
 
                     var (newName, newLogin) = PrimePacket.ParseProfileUpdatePayload(payload);
+                    var (updUsername, updBio, updHasBio, updFrame) = PrimePacket.ParseExtendedProfileFields(payload);
 
                     if (!string.IsNullOrEmpty(newName)) chat.DisplayName = DeviceAnonymizer.SanitizeDisplayName(newName);
 
-                    if (!string.IsNullOrEmpty(newLogin)) chat.Username = DeviceAnonymizer.SanitizeUsername(newLogin);
+                    if (!string.IsNullOrEmpty(updUsername)) chat.Username = updUsername;
+                    else if (!string.IsNullOrEmpty(newLogin)) chat.Username = DeviceAnonymizer.SanitizeUsername(newLogin);
+
+                    if (updHasBio) chat.Bio = updBio ?? string.Empty;
+                    if (!string.IsNullOrEmpty(updFrame)) chat.AvatarFrame = updFrame;
+                    _ = _storageService.SaveChatsAsync(_allChats);
 
                     break;
 
@@ -5456,6 +6078,34 @@ public async Task SendTextMessageAsync()
                     {
                         App.Log($"[Avatar ERROR] Failed to save avatar for '{chat.PeerId}': {avEx.Message}");
                     }
+                    break;
+
+                case PacketType.Cover:
+                    try
+                    {
+                        if (payload == null || payload.Length == 0)
+                        {
+                            chat.CoverPath = null;
+                        }
+                        else
+                        {
+                            string coverFile = Path.Combine(StorageService.MediaDirectory, $"cover_{chat.PeerId}.jpg");
+                            Directory.CreateDirectory(StorageService.MediaDirectory);
+                            File.WriteAllBytes(coverFile, payload!);
+                            chat.CoverPath = coverFile;
+                            App.Log($"[Cover] Updated cover for '{chat.DisplayName}' ({payload.Length} bytes)");
+                        }
+                        _ = _storageService.SaveChatsAsync(_allChats);
+                    }
+                    catch (Exception covEx)
+                    {
+                        App.Log($"[Cover ERROR] Failed to save cover for '{chat.PeerId}': {covEx.Message}");
+                    }
+                    break;
+
+                case PacketType.StickerPack:
+                case PacketType.StickerPackRequest:
+                    App.Log($"[Protocol] Received {type} ({payload?.Length ?? 0} bytes) from '{chat.DisplayName}'");
                     break;
 
                 case PacketType.ReadReceipt:

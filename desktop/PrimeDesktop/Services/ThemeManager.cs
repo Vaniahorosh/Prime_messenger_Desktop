@@ -124,60 +124,62 @@ public static class ThemeManager
 
         if (isDark)
         {
-            res["BackgroundBrush"] = new SolidColorBrush(Color.FromRgb(0x0B, 0x10, 0x17));
-            res["SidebarBrush"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x15, 0x1F));
-            res["HeaderBrush"] = new SolidColorBrush(Color.FromRgb(0x12, 0x19, 0x24));
-            res["CardBrush"] = new SolidColorBrush(Color.FromRgb(0x18, 0x22, 0x32));
-            res["CardHoverBrush"] = new SolidColorBrush(Color.FromRgb(0x22, 0x2F, 0x44));
-            res["BorderBrush"] = new SolidColorBrush(Color.FromRgb(0x22, 0x30, 0x45));
-            res["SurfaceBrush"] = new SolidColorBrush(Color.FromRgb(0x15, 0x1E, 0x2B));
-            res["TextPrimaryBrush"] = new SolidColorBrush(Color.FromRgb(0xF0, 0xF6, 0xF8));
-            res["TextSecondaryBrush"] = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
-            res["TextMutedBrush"] = new SolidColorBrush(Color.FromRgb(0x6E, 0x76, 0x81));
-            res["ReceivedBubbleBrush"] = new SolidColorBrush(Color.FromRgb(0x1C, 0x25, 0x36));
+            // Mobile-matched Dark Slate Palette (#0F172A / #1E293B / #334155)
+            res["BackgroundBrush"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["SidebarBrush"] = new SolidColorBrush(Color.FromRgb(0x11, 0x1B, 0x2E));
+            res["HeaderBrush"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["CardBrush"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
+            res["CardHoverBrush"] = new SolidColorBrush(Color.FromRgb(0x28, 0x35, 0x48));
+            res["BorderBrush"] = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            res["SurfaceBrush"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
+            res["TextPrimaryBrush"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["TextSecondaryBrush"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            res["TextMutedBrush"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["ReceivedBubbleBrush"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
 
-            res["GlassSurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0x9E, 0x11, 0x1B, 0x2A));
-            res["GlassBorderBrush"] = new SolidColorBrush(Color.FromArgb(0x8A, 0x5C, 0x88, 0xC2));
+            res["GlassSurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xD9, 0x1E, 0x29, 0x3B));
+            res["GlassBorderBrush"] = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
             res["GlassVignetteTopBrush"] = new LinearGradientBrush(
                 new GradientStopCollection {
-                    new GradientStop(Color.FromArgb(128, 0x08, 0x0D, 0x14), 0.0),
-                    new GradientStop(Color.FromArgb(64, 0x08, 0x0D, 0x14), 0.45),
-                    new GradientStop(Color.FromArgb(0, 0x08, 0x0D, 0x14), 1.0)
+                    new GradientStop(Color.FromArgb(140, 0x0F, 0x17, 0x2A), 0.0),
+                    new GradientStop(Color.FromArgb(70, 0x0F, 0x17, 0x2A), 0.45),
+                    new GradientStop(Color.FromArgb(0, 0x0F, 0x17, 0x2A), 1.0)
                 }, new Point(0, 0), new Point(0, 1));
             res["GlassVignetteBottomBrush"] = new LinearGradientBrush(
                 new GradientStopCollection {
-                    new GradientStop(Color.FromArgb(0, 0x08, 0x0D, 0x14), 0.0),
-                    new GradientStop(Color.FromArgb(64, 0x08, 0x0D, 0x14), 0.55),
-                    new GradientStop(Color.FromArgb(128, 0x08, 0x0D, 0x14), 1.0)
+                    new GradientStop(Color.FromArgb(0, 0x0F, 0x17, 0x2A), 0.0),
+                    new GradientStop(Color.FromArgb(70, 0x0F, 0x17, 0x2A), 0.55),
+                    new GradientStop(Color.FromArgb(140, 0x0F, 0x17, 0x2A), 1.0)
                 }, new Point(0, 0), new Point(0, 1));
         }
         else
         {
-            res["BackgroundBrush"] = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6));
+            // Mobile-matched Light Slate Palette (#F8FAFC / #FFFFFF / #E2E8F0)
+            res["BackgroundBrush"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
             res["SidebarBrush"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
-            res["HeaderBrush"] = new SolidColorBrush(Color.FromRgb(0xF9, 0xFA, 0xFB));
+            res["HeaderBrush"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
             res["CardBrush"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
-            res["CardHoverBrush"] = new SolidColorBrush(Color.FromRgb(0xF0, 0xF2, 0xF5));
-            res["BorderBrush"] = new SolidColorBrush(Color.FromRgb(0xDC, 0xE0, 0xE5));
-            res["SurfaceBrush"] = new SolidColorBrush(Color.FromRgb(0xF9, 0xFA, 0xFB));
-            res["TextPrimaryBrush"] = new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x27));
-            res["TextSecondaryBrush"] = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
-            res["TextMutedBrush"] = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF));
+            res["CardHoverBrush"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["BorderBrush"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["SurfaceBrush"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["TextPrimaryBrush"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["TextSecondaryBrush"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["TextMutedBrush"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
             res["ReceivedBubbleBrush"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
 
-            res["GlassSurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xB8, 0xF5, 0xF7, 0xFB));
-            res["GlassBorderBrush"] = new SolidColorBrush(Color.FromArgb(0x90, 0x98, 0xAB, 0xC4));
+            res["GlassSurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xEB, 0xFF, 0xFF, 0xFF));
+            res["GlassBorderBrush"] = new SolidColorBrush(Color.FromArgb(0x1F, 0x0F, 0x17, 0x2A));
             res["GlassVignetteTopBrush"] = new LinearGradientBrush(
                 new GradientStopCollection {
-                    new GradientStop(Color.FromArgb(128, 0xC8, 0xD0, 0xD9), 0.0),
-                    new GradientStop(Color.FromArgb(64, 0xC8, 0xD0, 0xD9), 0.45),
-                    new GradientStop(Color.FromArgb(0, 0xC8, 0xD0, 0xD9), 1.0)
+                    new GradientStop(Color.FromArgb(128, 0xE2, 0xE8, 0xF0), 0.0),
+                    new GradientStop(Color.FromArgb(64, 0xE2, 0xE8, 0xF0), 0.45),
+                    new GradientStop(Color.FromArgb(0, 0xE2, 0xE8, 0xF0), 1.0)
                 }, new Point(0, 0), new Point(0, 1));
             res["GlassVignetteBottomBrush"] = new LinearGradientBrush(
                 new GradientStopCollection {
-                    new GradientStop(Color.FromArgb(0, 0xC8, 0xD0, 0xD9), 0.0),
-                    new GradientStop(Color.FromArgb(64, 0xC8, 0xD0, 0xD9), 0.55),
-                    new GradientStop(Color.FromArgb(128, 0xC8, 0xD0, 0xD9), 1.0)
+                    new GradientStop(Color.FromArgb(0, 0xE2, 0xE8, 0xF0), 0.0),
+                    new GradientStop(Color.FromArgb(64, 0xE2, 0xE8, 0xF0), 0.55),
+                    new GradientStop(Color.FromArgb(128, 0xE2, 0xE8, 0xF0), 1.0)
                 }, new Point(0, 0), new Point(0, 1));
         }
 

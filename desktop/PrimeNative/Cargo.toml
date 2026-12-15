@@ -11,6 +11,7 @@ crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
 aes-gcm = "0.10"
+getrandom = "0.2"
 sha2 = "0.10"
 blake3 = "1.5"
 byteorder = "1.5"

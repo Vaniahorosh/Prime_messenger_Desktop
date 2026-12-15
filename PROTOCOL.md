@@ -15,19 +15,26 @@ All RFCOMM (Bluetooth Classic) and TCP Companion Bridge communications share an 
 ## 2. Packet Types
 | Byte Code | Enum | Description |
 |-----------|------|-------------|
-| `0x01` | `Text` | UTF-8 Text message, Handshake, or Handshake Ack |
+| `0x01` | `Text` | UTF-8 Text message, Handshake, Handshake Ack, or Checklist |
 | `0x02` | `Photo` | Raw image bytes (JPEG/PNG/WEBP) |
 | `0x03` | `Ping` | Heartbeat keep-alive check |
-| `0x04` | `Disconnect` | Graceful disconnection notice |
+| `0x04` | `Typing` | User typing / activity indicator |
+| `0x05` | `Edit` | Message edit payload (`msgId:::newText`) |
 | `0x06` | `Ack` | Heartbeat keep-alive reply |
-| `0x07` | `ReadReceipt` | Message delivery & read confirmation (UTF-8 `msgId`) |
+| `0x07` | `Avatar` | Contact avatar image bytes |
 | `0x08` | `ChatDeleted` | Peer deleted conversation; recipient immediately wipes chat and forgets device |
-| `0x09` | `Edit` | Message edit payload (`msgId:::newText`) |
-| `0x0A` | `DeleteMessage` | Message deletion payload (UTF-8 `msgId`) |
-| `0x0B` | `Typing` | User typing indicator (expires after 3 seconds) |
+| `0x09` | `Disconnect` | Graceful disconnection notice |
+| `0x0A` | `ReadReceipt` | Message delivery & read confirmation (UTF-8 `msgId`) |
+| `0x0B` | `DeleteMessage` | Message deletion payload (UTF-8 `msgId`) |
 | `0x0C` | `Presence` | Presence string (`ONLINE` or `OFFLINE`) |
 | `0x0D` | `Reaction` | Emoji reaction (`msgId:::emoji:::authorLogin`) or removal (`msgId:::REMOVE:::authorLogin`) |
-| `0x0E` | `Voice` / `File` | Voice notes (M4A) or arbitrary binary files |
+| `0x0E` | `File` | Arbitrary binary files, voice notes, or video notes |
+| `0x0F` | `ProfileUpdate` | Contact display name / username update |
+| `0x10` | `Voice` / `SyncDeletions` | PC legacy voice packet (`0x10`); Android uses `0x10` for `TYPE_SYNC_DELETIONS` |
+| `0x11` | `Cover` | Contact profile cover image bytes |
+| `0x12` | `StickerPack` | Custom sticker pack payload |
+| `0x13` | `StickerPackRequest` | Request for a sticker pack |
+| `0xFE` | `KeepAlive` | Lightweight keep-alive frame |
 
 ---
 

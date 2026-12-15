@@ -57,6 +57,7 @@ namespace PrimeDesktop.Views
                 Interval = TimeSpan.FromSeconds(4.5)
             };
             _autoDismissTimer.Tick += (s, e) => Dismiss();
+            Closed += (s, e) => _autoDismissTimer.Stop();
 
             MouseEnter += (s, e) => _autoDismissTimer.Stop();
             MouseLeave += (s, e) =>

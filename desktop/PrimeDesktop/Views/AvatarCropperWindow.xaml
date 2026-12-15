@@ -1,7 +1,7 @@
 <Window x:Class="PrimeDesktop.Views.AvatarCropperWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройка аватара профиля" Height="580" Width="480"
+        Title="Настройка аватара профиля" Icon="../Assets/prime.ico" Height="580" Width="480"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"

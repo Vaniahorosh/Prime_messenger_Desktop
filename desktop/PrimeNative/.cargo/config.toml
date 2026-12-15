@@ -1,3 +1,1 @@
-[target.x86_64-pc-windows-gnu]
-linker = "C:/Users/going/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin/gcc.exe"
-ar = "C:/Users/going/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin/ar.exe"
+# Uses active rustup toolchain linker (stable-x86_64-pc-windows-gnu)

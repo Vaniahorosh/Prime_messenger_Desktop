@@ -29,13 +29,24 @@ public partial class App : Application
     public static readonly int WM_SHOWME = RegisterWindowMessage(RestoreMessageName);
 
     private static Mutex? _instanceMutex;
+    private static readonly object _logLock = new();
+    private const long MaxLogBytes = 2 * 1024 * 1024; // 2 MB
 
     public static void Log(string message)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
-            File.AppendAllText(LogFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}");
+            lock (_logLock)
+            {
+                string dir = Path.GetDirectoryName(LogFile)!;
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                if (File.Exists(LogFile) && new FileInfo(LogFile).Length > MaxLogBytes)
+                {
+                    string oldLog = LogFile + ".old";
+                    File.Move(LogFile, oldLog, overwrite: true);
+                }
+                File.AppendAllText(LogFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}");
+            }
         }
         catch { }
     }
@@ -103,19 +114,6 @@ public partial class App : Application
         };
 
         Log("PrimeDesktop application started (primary single instance).");
-
-        // Automatically apply DWM Glass & Acrylic to all ContextMenus across Prime
-        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((s, args) =>
-        {
-            if (s is ContextMenu cm)
-            {
-                var source = PresentationSource.FromVisual(cm) as System.Windows.Interop.HwndSource;
-                if (source?.Handle != null && source.Handle != IntPtr.Zero)
-                {
-                    PrimeDesktop.Services.ThemeManager.ApplyGlassToHwnd(source.Handle, isTransient: true);
-                }
-            }
-        }));
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         MainWindow = new MainWindow();

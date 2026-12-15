@@ -13,7 +13,6 @@ namespace PrimeDesktop.Views
         public PrimeDialogWindow()
         {
             InitializeComponent();
-            ThemeManager.ApplyGlassToWindow(this);
 
             Loaded += PrimeDialogWindow_Loaded;
         }

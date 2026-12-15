@@ -6,7 +6,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:conv="clr-namespace:PrimeDesktop.Converters"
         mc:Ignorable="d"
-        Title="Браузер Prime" Height="740" Width="1100"
+        Title="Браузер Prime" Icon="../Assets/prime.ico" Height="740" Width="1100"
         MinHeight="450" MinWidth="600"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" AllowsTransparency="False"

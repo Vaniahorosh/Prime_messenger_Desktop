@@ -23,12 +23,8 @@ impl PrimeCrypto {
             .map_err(|e| format!("Failed to create cipher: {}", e))?;
 
         let mut nonce_bytes = [0u8; 12];
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        let hash = Sha256::digest(now.to_le_bytes());
-        nonce_bytes.copy_from_slice(&hash[..12]);
+        getrandom::getrandom(&mut nonce_bytes)
+            .map_err(|e| format!("CSPRNG nonce generation failed: {}", e))?;
 
         let nonce = Nonce::from_slice(&nonce_bytes);
 

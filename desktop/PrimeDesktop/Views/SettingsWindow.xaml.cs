@@ -16,6 +16,7 @@ public partial class SettingsWindow : Window
 
         StateChanged += Window_StateChanged;
         Loaded += Window_Loaded;
+        SizeChanged += Window_SizeChanged;
         Closing += Window_Closing;
         PreviewKeyDown += Window_PreviewKeyDown;
     }
@@ -24,17 +25,78 @@ public partial class SettingsWindow : Window
     {
         ThemeManager.ApplyGlassToWindow(this);
         WindowUtils.EnableWindowMinMaxHook(this);
+        UpdateAdaptiveSettingsLayout(ActualWidth);
+        PlayWindowEntrance();
         if (DataContext is MainViewModel vm)
         {
             vm.CaptureSettingsSnapshot();
+            vm.PropertyChanged += ViewModel_PropertyChanged;
+        }
+    }
+
+    private void PlayWindowEntrance()
+    {
+        if (RootGrid == null) return;
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        var fade = new System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease };
+        RootGrid.BeginAnimation(UIElement.OpacityProperty, fade);
+        if (RootGridTransform != null)
+        {
+            var slide = new System.Windows.Media.Animation.DoubleAnimation(14.0, 0.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease };
+            RootGridTransform.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, slide);
+        }
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.SelectedSettingsTab))
+        {
+            Dispatcher.BeginInvoke(PlaySettingsTabTransition);
+        }
+    }
+
+    private void PlaySettingsTabTransition()
+    {
+        if (SettingsContentHost == null || SettingsContentTranslate == null) return;
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        var fade = new System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease };
+        var slide = new System.Windows.Media.Animation.DoubleAnimation(10.0, 0.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease };
+        SettingsContentHost.BeginAnimation(UIElement.OpacityProperty, fade);
+        SettingsContentTranslate.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, slide);
+    }
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateAdaptiveSettingsLayout(e.NewSize.Width);
+    }
+
+    private void UpdateAdaptiveSettingsLayout(double width)
+    {
+        if (ColSettingsSidebar == null || SettingsSidebarScroll == null || CompactSettingsTabsBar == null) return;
+        bool isCompact = width < 720;
+        if (isCompact)
+        {
+            ColSettingsSidebar.Width = new GridLength(0);
+            SettingsSidebarScroll.Visibility = Visibility.Collapsed;
+            CompactSettingsTabsBar.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            ColSettingsSidebar.Width = new GridLength(270);
+            SettingsSidebarScroll.Visibility = Visibility.Visible;
+            CompactSettingsTabsBar.Visibility = Visibility.Collapsed;
         }
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (DataContext is MainViewModel vm && vm.HasPendingSettingsChanges)
+        if (DataContext is MainViewModel vm)
         {
-            vm.RevertSettingsToSnapshot();
+            vm.PropertyChanged -= ViewModel_PropertyChanged;
+            if (vm.HasPendingSettingsChanges)
+            {
+                vm.RevertSettingsToSnapshot();
+            }
         }
     }
 

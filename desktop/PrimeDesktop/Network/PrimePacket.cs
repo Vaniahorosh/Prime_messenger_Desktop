@@ -299,10 +299,18 @@ public class PrimePacket
 
     }
 
-    public static byte[] BuildProfileUpdatePayload(string displayName, string username)
+    public static byte[] BuildProfileUpdatePayload(string displayName, string username, string? bio = null, string? avatarFrame = null)
     {
-        string content = $"HANDSHAKE:name={displayName};login={username}";
-        return Encoding.UTF8.GetBytes(content);
+        string cleanName = (displayName ?? string.Empty).Replace(";", ",");
+        string cleanUser = (username ?? string.Empty).Trim().TrimStart('@');
+        string statusB64 = EncodeBase64Url(bio ?? string.Empty);
+        string frame = string.IsNullOrWhiteSpace(avatarFrame) ? "default" : avatarFrame.Trim();
+        var sb = new StringBuilder();
+        sb.Append($"HANDSHAKE:name={cleanName};login={cleanUser}");
+        if (!string.IsNullOrEmpty(cleanUser))
+            sb.Append($";username={cleanUser}");
+        sb.Append($";status_b64={statusB64};avatar_frame={frame}");
+        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
     public static (string? displayName, string? username) ParseProfileUpdatePayload(byte[] payload)
@@ -323,9 +331,70 @@ public class PrimePacket
         return (name, login);
     }
 
-    public static byte[] BuildHandshakePayload(string displayName, string username, bool isAck = false)
+    public static (string? username, string? bio, bool hasBioField, string? avatarFrame) ParseExtendedProfileFields(byte[] payload)
     {
-        return PrimeNativeCore.BuildHandshakePayload(displayName, username, isAck);
+        string text = Encoding.UTF8.GetString(payload);
+        if (text.StartsWith("HANDSHAKE_ACK:", StringComparison.OrdinalIgnoreCase))
+            text = text.Substring(14).Trim();
+        else if (text.StartsWith("HANDSHAKE:", StringComparison.OrdinalIgnoreCase))
+            text = text.Substring(10).Trim();
+
+        string? username = null;
+        string? bio = null;
+        bool hasBioField = false;
+        string? avatarFrame = null;
+
+        foreach (var raw in text.Split(';'))
+        {
+            string p = raw.Trim();
+            if (p.StartsWith("username=", StringComparison.OrdinalIgnoreCase))
+                username = p.Substring(9).Trim().TrimStart('@');
+            else if (p.StartsWith("status_b64=", StringComparison.OrdinalIgnoreCase))
+            {
+                hasBioField = true;
+                bio = DecodeBase64Url(p.Substring(11).Trim());
+            }
+            else if (p.StartsWith("avatar_frame=", StringComparison.OrdinalIgnoreCase))
+                avatarFrame = p.Substring(13).Trim();
+        }
+        return (username, bio, hasBioField, avatarFrame);
+    }
+
+    public static string EncodeBase64Url(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(value))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+
+    public static string DecodeBase64Url(string encoded)
+    {
+        if (string.IsNullOrWhiteSpace(encoded)) return string.Empty;
+        try
+        {
+            string b64 = encoded.Replace('-', '+').Replace('_', '/');
+            switch (b64.Length % 4)
+            {
+                case 2: b64 += "=="; break;
+                case 3: b64 += "="; break;
+            }
+            return Encoding.UTF8.GetString(Convert.FromBase64String(b64));
+        }
+        catch { return string.Empty; }
+    }
+
+    public static byte[] BuildHandshakePayload(string displayName, string username, bool isAck = false, string? bio = null, string? avatarFrame = null)
+    {
+        byte[] baseBytes = PrimeNativeCore.BuildHandshakePayload(displayName, username, isAck);
+        string baseStr = Encoding.UTF8.GetString(baseBytes);
+        string cleanUser = (username ?? string.Empty).Trim().TrimStart('@');
+        string statusB64 = EncodeBase64Url(bio ?? string.Empty);
+        string frame = string.IsNullOrWhiteSpace(avatarFrame) ? "default" : avatarFrame.Trim();
+        var sb = new StringBuilder(baseStr);
+        if (!string.IsNullOrEmpty(cleanUser) && !baseStr.Contains("username=", StringComparison.OrdinalIgnoreCase))
+            sb.Append($";username={cleanUser}");
+        sb.Append($";status_b64={statusB64};avatar_frame={frame}");
+        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
     public static (string? displayName, string? username, string? presence, string? platform, int version, bool isAck) ParseHandshakePayload(byte[] payload)

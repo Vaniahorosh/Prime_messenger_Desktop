@@ -833,7 +833,11 @@ namespace PrimeDesktop.Views
 
         private void Window_Closed(object? sender, EventArgs e)
         {
+            _videoTimer.Stop();
+            _volumeHudTimer.Stop();
             StopVideo();
+            if (TargetImage != null) TargetImage.Source = null;
+            _items?.Clear();
             SaveWindowPlacement();
             if (DataContext is ViewModels.MainViewModel vm)
             {

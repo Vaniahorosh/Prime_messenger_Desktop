@@ -141,16 +141,34 @@ public partial class BrowserWindow : Window
 
         // Apply tab layout orientation (horizontal vs vertical)
         ApplyTabsOrientation(_vm?.Settings?.BrowserVerticalTabs == true);
+        System.ComponentModel.PropertyChangedEventHandler? settingsHandler = null;
         if (_vm?.Settings != null)
         {
-            _vm.Settings.PropertyChanged += (s, e) =>
+            settingsHandler = (s, e) =>
             {
                 if (e.PropertyName == nameof(AppSettings.BrowserVerticalTabs))
                 {
-                    Dispatcher.Invoke(() => ApplyTabsOrientation(_vm.Settings.BrowserVerticalTabs));
+                    Dispatcher.BeginInvoke(() => ApplyTabsOrientation(_vm.Settings.BrowserVerticalTabs));
                 }
             };
+            _vm.Settings.PropertyChanged += settingsHandler;
         }
+
+        Closed += (s, e) =>
+        {
+            if (_vm?.Settings != null && settingsHandler != null)
+            {
+                _vm.Settings.PropertyChanged -= settingsHandler;
+            }
+            _tabHoverTimer.Stop();
+            _tabHoverTimer.Tick -= TabHoverTimer_Tick;
+            foreach (var tab in Tabs.ToList())
+            {
+                try { tab.WebView?.Dispose(); } catch { }
+            }
+            Tabs.Clear();
+            _recentlyClosedTabs.Clear();
+        };
 
         // Open initial tab if URL was given, otherwise open Start Search Screen tab
         if (!string.IsNullOrWhiteSpace(initialUrl))

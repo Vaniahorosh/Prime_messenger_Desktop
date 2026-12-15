@@ -23,7 +23,8 @@ if errorlevel 1 goto :SKIP_RUST
 echo.
 echo [1/3] Building Rust Native Core (PrimeNative)...
 cd /d "%ROOT%PrimeNative"
-call cargo build --release
+call cargo +stable-x86_64-pc-windows-gnu build --release
+if errorlevel 1 call cargo build --release
 if exist "%ROOT%PrimeNative\target\release\prime_native.dll" (
     copy /y "%ROOT%PrimeNative\target\release\prime_native.dll" "%ROOT%PrimeDesktop\prime_native.dll" >nul
     echo [OK] prime_native.dll compiled and synced to PrimeDesktop.

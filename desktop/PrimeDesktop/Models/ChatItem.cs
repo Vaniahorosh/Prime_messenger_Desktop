@@ -48,6 +48,15 @@ public class ChatItem : INotifyPropertyChanged
     private string _peerId = string.Empty;
     private string _deviceAddress = string.Empty;
     private bool _isMuted;
+    private bool _isPinned;
+    private long _pinnedTimestamp;
+    private bool _isArchived;
+    private string? _pinnedMessageId;
+    private string? _pinnedMessageText;
+    private string? _pinnedMessageSender;
+    private string? _coverPath;
+    private string _bio = string.Empty;
+    private string _avatarFrame = "default";
     private int _currentAvatarIndex;
     private ObservableCollection<string> _avatarHistory = new();
     private string _clientPlatform = "unknown";
@@ -329,6 +338,24 @@ public class ChatItem : INotifyPropertyChanged
             bool isLast = (i == Messages.Count - 1);
             if (msg.IsFirstMessageInChat != isFirst) msg.IsFirstMessageInChat = isFirst;
             if (msg.IsLastMessageInChat != isLast) msg.IsLastMessageInChat = isLast;
+
+            bool groupedPrev = false;
+            if (i > 0 && !msg.ShowDateHeader)
+            {
+                var prev = Messages[i - 1];
+                groupedPrev = prev.IsFromMe == msg.IsFromMe &&
+                              Math.Abs(msg.Timestamp - prev.Timestamp) <= 180_000;
+            }
+            bool groupedNext = false;
+            if (i < Messages.Count - 1)
+            {
+                var next = Messages[i + 1];
+                groupedNext = !next.ShowDateHeader &&
+                              next.IsFromMe == msg.IsFromMe &&
+                              Math.Abs(next.Timestamp - msg.Timestamp) <= 180_000;
+            }
+            msg.IsGroupedWithPrevious = groupedPrev;
+            msg.IsGroupedWithNext = groupedNext;
         }
     }
 
@@ -551,6 +578,87 @@ public class ChatItem : INotifyPropertyChanged
         set => SetField(ref _remoteVersion, value);
     }
 
+    public bool IsPinned
+    {
+        get => _isPinned;
+        set => SetField(ref _isPinned, value);
+    }
+
+    public long PinnedTimestamp
+    {
+        get => _pinnedTimestamp;
+        set => SetField(ref _pinnedTimestamp, value);
+    }
+
+    public bool IsArchived
+    {
+        get => _isArchived;
+        set => SetField(ref _isArchived, value);
+    }
+
+    public string? PinnedMessageId
+    {
+        get => _pinnedMessageId;
+        set
+        {
+            if (SetField(ref _pinnedMessageId, value))
+            {
+                OnPropertyChanged(nameof(HasPinnedMessage));
+            }
+        }
+    }
+
+    public string? PinnedMessageText
+    {
+        get => _pinnedMessageText;
+        set => SetField(ref _pinnedMessageText, value);
+    }
+
+    public string? PinnedMessageSender
+    {
+        get => _pinnedMessageSender;
+        set => SetField(ref _pinnedMessageSender, value);
+    }
+
+    public string? CoverPath
+    {
+        get => _coverPath;
+        set
+        {
+            if (SetField(ref _coverPath, value))
+            {
+                OnPropertyChanged(nameof(HasCover));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasCover => !string.IsNullOrEmpty(_coverPath) && File.Exists(_coverPath);
+
+    public string Bio
+    {
+        get => _bio;
+        set
+        {
+            if (SetField(ref _bio, value ?? string.Empty))
+            {
+                OnPropertyChanged(nameof(HasBio));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasBio => !string.IsNullOrWhiteSpace(_bio);
+
+    public string AvatarFrame
+    {
+        get => _avatarFrame;
+        set => SetField(ref _avatarFrame, string.IsNullOrWhiteSpace(value) ? "default" : value);
+    }
+
+    [JsonIgnore]
+    public bool HasPinnedMessage => !string.IsNullOrWhiteSpace(_pinnedMessageId);
+
     [JsonIgnore]
     public bool IsDesktopPlatform => _clientPlatform.Equals("desktop", StringComparison.OrdinalIgnoreCase) || _clientPlatform.Equals("pc", StringComparison.OrdinalIgnoreCase);
 
@@ -581,6 +689,12 @@ public class ChatItem : INotifyPropertyChanged
             IsOnline = this.IsOnline,
             IsBluetoothDevice = this.IsBluetoothDevice,
             IsMuted = this.IsMuted,
+            IsPinned = this.IsPinned,
+            PinnedTimestamp = this.PinnedTimestamp,
+            IsArchived = this.IsArchived,
+            PinnedMessageId = this.PinnedMessageId,
+            PinnedMessageText = this.PinnedMessageText,
+            PinnedMessageSender = this.PinnedMessageSender,
             AvatarPath = this.AvatarPath,
             ClientPlatform = this.ClientPlatform,
             RemoteVersion = this.RemoteVersion
