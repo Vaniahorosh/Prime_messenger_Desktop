@@ -3340,6 +3340,15 @@ public class MainViewModel : ViewModelBase
                 var result = new List<ChatItem>();
                 foreach (var c in chats)
                 {
+                    c.DisplayName = PrimeNativeCore.RepairUtf8Mojibake(c.DisplayName);
+                    c.LastMessage = PrimeNativeCore.RepairUtf8Mojibake(c.LastMessage);
+                    c.Username = PrimeNativeCore.RepairUtf8Mojibake(c.Username);
+                    c.Bio = PrimeNativeCore.RepairUtf8Mojibake(c.Bio);
+                    if (!string.IsNullOrEmpty(c.PinnedMessageSender))
+                        c.PinnedMessageSender = PrimeNativeCore.RepairUtf8Mojibake(c.PinnedMessageSender);
+                    if (!string.IsNullOrEmpty(c.PinnedMessageText))
+                        c.PinnedMessageText = PrimeNativeCore.RepairUtf8Mojibake(c.PinnedMessageText);
+
                     if (IsSelfDevice(c.DeviceAddress, c.DisplayName, c.Username) || IsSelfDevice(c.PeerId, c.DisplayName, c.Username))
                     {
                         App.Log($"[Init] Filtering out self chat '{c.DisplayName}' ({c.PeerId}) from loaded storage.");
@@ -3350,6 +3359,14 @@ public class MainViewModel : ViewModelBase
                     for (int mi = 0; mi < c.Messages.Count; mi++)
                     {
                         var m = c.Messages[mi];
+                        m.Sender = PrimeNativeCore.RepairUtf8Mojibake(m.Sender);
+                        m.Text = PrimeNativeCore.RepairUtf8Mojibake(m.Text);
+                        if (!string.IsNullOrEmpty(m.FileName))
+                            m.FileName = PrimeNativeCore.RepairUtf8Mojibake(m.FileName);
+                        if (!string.IsNullOrEmpty(m.ReplyToSender))
+                            m.ReplyToSender = PrimeNativeCore.RepairUtf8Mojibake(m.ReplyToSender);
+                        if (!string.IsNullOrEmpty(m.ReplyToText))
+                            m.ReplyToText = PrimeNativeCore.RepairUtf8Mojibake(m.ReplyToText);
                         if (mi == 0)
                         {
                             m.ShowDateHeader = true;

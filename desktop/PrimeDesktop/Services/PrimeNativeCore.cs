@@ -21,7 +21,9 @@ public static class PrimeNativeCore
     private static extern int NativeIsHealthy();
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_crypto_derive_key")]
-    private static extern int NativeDeriveKey(string passphrase, byte[] outKey);
+    private static extern int NativeDeriveKey(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string passphrase,
+        byte[] outKey);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_crypto_encrypt_aes256_gcm")]
     private static extern int NativeEncrypt(
@@ -42,10 +44,10 @@ public static class PrimeNativeCore
         out UIntPtr outLen);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_hash_sha256")]
-    private static extern int NativeHashSha256(byte[] data, UIntPtr len, StringBuilder outHex, UIntPtr max);
+    private static extern int NativeHashSha256(byte[] data, UIntPtr len, byte[] outHex, UIntPtr max);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_hash_blake3")]
-    private static extern int NativeHashBlake3(byte[] data, UIntPtr len, StringBuilder outHex, UIntPtr max);
+    private static extern int NativeHashBlake3(byte[] data, UIntPtr len, byte[] outHex, UIntPtr max);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_packet_build_frame")]
     private static extern int NativeBuildFrame(
@@ -60,46 +62,51 @@ public static class PrimeNativeCore
     private static extern int NativeParseHeader(byte[] header5, out byte outType, out uint outLen);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_anonymize_peer_id")]
-    private static extern int NativeAnonymizePeerId(string hardwareId, StringBuilder outBuf, UIntPtr max);
+    private static extern int NativeAnonymizePeerId(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string hardwareId,
+        byte[] outBuf,
+        UIntPtr max);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_is_hardware_identifier")]
-    private static extern int NativeIsHardwareIdentifier(string id);
+    private static extern int NativeIsHardwareIdentifier([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_protocol_is_client_initiator")]
-    private static extern int NativeIsClientInitiator(string localName, string remoteName);
+    private static extern int NativeIsClientInitiator(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string localName,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string remoteName);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_protocol_build_text_payload")]
     private static extern int NativeBuildTextPayload(
-        string msgId,
-        string text,
-        string? replyToId,
-        string? replyToSender,
-        string? replyToText,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string msgId,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string text,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? replyToId,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? replyToSender,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? replyToText,
         byte[] outBuf,
         UIntPtr outBufMax,
         out UIntPtr outLen);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_protocol_build_reaction_payload")]
     private static extern int NativeBuildReactionPayload(
-        string msgId,
-        string? reaction,
-        string authorLogin,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string msgId,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? reaction,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string authorLogin,
         byte[] outBuf,
         UIntPtr outBufMax,
         out UIntPtr outLen);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_protocol_build_edit_payload")]
     private static extern int NativeBuildEditPayload(
-        string msgId,
-        string newText,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string msgId,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string newText,
         byte[] outBuf,
         UIntPtr outBufMax,
         out UIntPtr outLen);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "prime_protocol_build_handshake_payload")]
     private static extern int NativeBuildHandshakePayload(
-        string displayName,
-        string username,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string displayName,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string username,
         int isAck,
         byte[] outBuf,
         UIntPtr outBufMax,
@@ -109,11 +116,11 @@ public static class PrimeNativeCore
     private static extern int NativeParseHandshakePayload(
         byte[] payload,
         UIntPtr payloadLen,
-        StringBuilder outName,
+        byte[] outName,
         UIntPtr outNameMax,
-        StringBuilder outLogin,
+        byte[] outLogin,
         UIntPtr outLoginMax,
-        StringBuilder outPresence,
+        byte[] outPresence,
         UIntPtr outPresenceMax,
         out int outIsAck);
 
@@ -121,13 +128,13 @@ public static class PrimeNativeCore
     private static extern int NativeParseHandshakeEx(
         byte[] payload,
         UIntPtr payloadLen,
-        StringBuilder outName,
+        byte[] outName,
         UIntPtr outNameMax,
-        StringBuilder outLogin,
+        byte[] outLogin,
         UIntPtr outLoginMax,
-        StringBuilder outPresence,
+        byte[] outPresence,
         UIntPtr outPresenceMax,
-        StringBuilder outPlatform,
+        byte[] outPlatform,
         UIntPtr outPlatformMax,
         out int outVersion,
         out int outIsAck);
@@ -136,9 +143,9 @@ public static class PrimeNativeCore
     private static extern int NativeParsePhotoMeta(
         byte[] payload,
         UIntPtr payloadLen,
-        StringBuilder outMsgId,
+        byte[] outMsgId,
         UIntPtr outMsgIdMax,
-        StringBuilder outCaption,
+        byte[] outCaption,
         UIntPtr outCaptionMax,
         out int outIsCollage,
         out UIntPtr outPhotoOffset,
@@ -148,14 +155,14 @@ public static class PrimeNativeCore
     private static extern int NativeParseFileHeader(
         byte[] payload,
         UIntPtr payloadLen,
-        StringBuilder outMsgId,
+        byte[] outMsgId,
         UIntPtr outMsgIdMax,
-        StringBuilder outFileName,
+        byte[] outFileName,
         UIntPtr outFileNameMax,
-        StringBuilder outDuration,
+        byte[] outDuration,
         UIntPtr outDurationMax,
         out int outIsVoice,
-        StringBuilder outCaption,
+        byte[] outCaption,
         UIntPtr outCaptionMax,
         out UIntPtr outFileOffset,
         out UIntPtr outFileLen);
@@ -170,7 +177,7 @@ public static class PrimeNativeCore
             if (NativeIsHealthy() == 1)
             {
                 IntPtr verPtr = NativeVersion();
-                Version = Marshal.PtrToStringAnsi(verPtr) ?? "1.0.0-rust-native";
+                Version = Marshal.PtrToStringUTF8(verPtr) ?? "1.0.0-rust-native";
                 IsAvailable = true;
                 App.Log($"[PrimeNativeCore] High-performance Rust native core active: {Version}");
                 return;
@@ -182,6 +189,71 @@ public static class PrimeNativeCore
         }
 
         IsAvailable = false;
+    }
+
+    private static string ReadNullTerminatedUtf8(byte[] buffer)
+    {
+        int len = Array.IndexOf(buffer, (byte)0);
+        if (len < 0) len = buffer.Length;
+        return Encoding.UTF8.GetString(buffer, 0, len);
+    }
+
+    // CP1251 0x80..0xFF Unicode mapping for lossless recovery of UTF-8 text previously decoded via CharSet.Ansi
+    private static readonly string Cp1251HighTable =
+        "\u0402\u0403\u201A\u0453\u201E\u2026\u2020\u2021\u20AC\u2030\u0409\u2039\u040A\u040C\u040B\u040F" +
+        "\u0452\u2018\u2019\u201C\u201D\u2022\u2013\u2014\uFFFD\u2122\u0459\u203A\u045A\u045C\u045B\u045F" +
+        "\u00A0\u040E\u045E\u0408\u00A4\u0490\u00A6\u00A7\u0401\u00A9\u0404\u00AB\u00AC\u00AD\u00AE\u0407" +
+        "\u00B0\u00B1\u0406\u0456\u0491\u00B5\u00B6\u00B7\u0451\u2116\u0454\u00BB\u0458\u0405\u0455\u0457" +
+        "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя";
+
+    /// <summary>
+    /// Recovers UTF-8 strings that were previously corrupted by Windows-1251 ANSI P/Invoke marshaling.
+    /// Safe no-op for valid Russian/English strings.
+    /// </summary>
+    public static string RepairUtf8Mojibake(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+
+        // Fast check: corrupted UTF-8 Cyrillic/Emoji in CP1251 almost always contains 'Р', 'С', or 'р'.
+        if (text.IndexOfAny(['Р', 'С', 'р', 'в', 'Ð', 'Ñ']) < 0)
+            return text;
+
+        byte[] raw = new byte[text.Length];
+        bool hasHigh = false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            if (ch < 0x80)
+            {
+                raw[i] = (byte)ch;
+            }
+            else
+            {
+                int idx = Cp1251HighTable.IndexOf(ch);
+                if (idx < 0 || idx == 0x18) // Not in CP1251 (except unmapped 0x98)
+                    return text;
+                raw[i] = (byte)(0x80 + idx);
+                hasHigh = true;
+            }
+        }
+
+        if (!hasHigh) return text;
+
+        try
+        {
+            var strictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+            string recovered = strictUtf8.GetString(raw);
+            if (recovered.Length < text.Length && !recovered.Contains('\uFFFD'))
+            {
+                return recovered;
+            }
+        }
+        catch
+        {
+            // Not valid UTF-8 when reinterpreted from CP1251 bytes; keep original.
+        }
+
+        return text;
     }
 
     public static byte[] DeriveKey(string passphrase)
@@ -296,10 +368,10 @@ public static class PrimeNativeCore
         {
             try
             {
-                var sb = new StringBuilder(128);
-                if (NativeHashBlake3(data, (UIntPtr)data.Length, sb, (UIntPtr)128) == 0)
+                byte[] buf = new byte[128];
+                if (NativeHashBlake3(data, (UIntPtr)data.Length, buf, (UIntPtr)buf.Length) == 0)
                 {
-                    return sb.ToString();
+                    return ReadNullTerminatedUtf8(buf);
                 }
             }
             catch { }
@@ -374,10 +446,10 @@ public static class PrimeNativeCore
         {
             try
             {
-                var sb = new StringBuilder(64);
-                if (NativeAnonymizePeerId(rawHardwareId, sb, (UIntPtr)64) == 0)
+                byte[] buf = new byte[64];
+                if (NativeAnonymizePeerId(rawHardwareId, buf, (UIntPtr)buf.Length) == 0)
                 {
-                    return sb.ToString();
+                    return ReadNullTerminatedUtf8(buf);
                 }
             }
             catch { }
@@ -544,14 +616,14 @@ public static class PrimeNativeCore
         {
             try
             {
-                var sbName = new StringBuilder(256);
-                var sbLogin = new StringBuilder(256);
-                var sbPres = new StringBuilder(64);
-                if (NativeParseHandshakePayload(payload, (UIntPtr)payload.Length, sbName, (UIntPtr)256, sbLogin, (UIntPtr)256, sbPres, (UIntPtr)64, out int ackVal) == 0)
+                byte[] bufName = new byte[512];
+                byte[] bufLogin = new byte[512];
+                byte[] bufPres = new byte[64];
+                if (NativeParseHandshakePayload(payload, (UIntPtr)payload.Length, bufName, (UIntPtr)bufName.Length, bufLogin, (UIntPtr)bufLogin.Length, bufPres, (UIntPtr)bufPres.Length, out int ackVal) == 0)
                 {
-                    displayName = sbName.ToString();
-                    username = sbLogin.ToString();
-                    presence = sbPres.ToString();
+                    displayName = ReadNullTerminatedUtf8(bufName);
+                    username = ReadNullTerminatedUtf8(bufLogin);
+                    presence = ReadNullTerminatedUtf8(bufPres);
                     isAck = ackVal == 1;
                     return true;
                 }
@@ -576,16 +648,16 @@ public static class PrimeNativeCore
         {
             try
             {
-                var sbName = new StringBuilder(256);
-                var sbLogin = new StringBuilder(256);
-                var sbPres = new StringBuilder(64);
-                var sbPlat = new StringBuilder(64);
-                if (NativeParseHandshakeEx(payload, (UIntPtr)payload.Length, sbName, (UIntPtr)256, sbLogin, (UIntPtr)256, sbPres, (UIntPtr)64, sbPlat, (UIntPtr)64, out int verVal, out int ackVal) == 0)
+                byte[] bufName = new byte[512];
+                byte[] bufLogin = new byte[512];
+                byte[] bufPres = new byte[64];
+                byte[] bufPlat = new byte[64];
+                if (NativeParseHandshakeEx(payload, (UIntPtr)payload.Length, bufName, (UIntPtr)bufName.Length, bufLogin, (UIntPtr)bufLogin.Length, bufPres, (UIntPtr)bufPres.Length, bufPlat, (UIntPtr)bufPlat.Length, out int verVal, out int ackVal) == 0)
                 {
-                    displayName = sbName.ToString();
-                    username = sbLogin.ToString();
-                    presence = sbPres.ToString();
-                    platform = sbPlat.ToString();
+                    displayName = ReadNullTerminatedUtf8(bufName);
+                    username = ReadNullTerminatedUtf8(bufLogin);
+                    presence = ReadNullTerminatedUtf8(bufPres);
+                    platform = ReadNullTerminatedUtf8(bufPlat);
                     version = verVal;
                     isAck = ackVal == 1;
                     return true;
@@ -641,12 +713,12 @@ public static class PrimeNativeCore
         {
             try
             {
-                var sbId = new StringBuilder(128);
-                var sbCap = new StringBuilder(1024);
-                if (NativeParsePhotoMeta(payload, (UIntPtr)payload.Length, sbId, (UIntPtr)128, sbCap, (UIntPtr)1024, out int colVal, out UIntPtr pOffset, out UIntPtr pLen) == 0)
+                byte[] bufId = new byte[128];
+                byte[] bufCap = new byte[2048];
+                if (NativeParsePhotoMeta(payload, (UIntPtr)payload.Length, bufId, (UIntPtr)bufId.Length, bufCap, (UIntPtr)bufCap.Length, out int colVal, out UIntPtr pOffset, out UIntPtr pLen) == 0)
                 {
-                    msgId = sbId.ToString();
-                    caption = sbCap.ToString();
+                    msgId = ReadNullTerminatedUtf8(bufId);
+                    caption = ReadNullTerminatedUtf8(bufCap);
                     isCollage = colVal == 1;
                     photoOffset = (int)pOffset;
                     photoLen = (int)pLen;
@@ -674,17 +746,17 @@ public static class PrimeNativeCore
         {
             try
             {
-                var sbId = new StringBuilder(128);
-                var sbName = new StringBuilder(256);
-                var sbDur = new StringBuilder(64);
-                var sbCap = new StringBuilder(1024);
-                if (NativeParseFileHeader(payload, (UIntPtr)payload.Length, sbId, (UIntPtr)128, sbName, (UIntPtr)256, sbDur, (UIntPtr)64, out int voiceVal, sbCap, (UIntPtr)1024, out UIntPtr fOffset, out UIntPtr fLen) == 0)
+                byte[] bufId = new byte[128];
+                byte[] bufName = new byte[512];
+                byte[] bufDur = new byte[64];
+                byte[] bufCap = new byte[2048];
+                if (NativeParseFileHeader(payload, (UIntPtr)payload.Length, bufId, (UIntPtr)bufId.Length, bufName, (UIntPtr)bufName.Length, bufDur, (UIntPtr)bufDur.Length, out int voiceVal, bufCap, (UIntPtr)bufCap.Length, out UIntPtr fOffset, out UIntPtr fLen) == 0)
                 {
-                    msgId = sbId.ToString();
-                    fileName = sbName.ToString();
-                    duration = sbDur.ToString();
+                    msgId = ReadNullTerminatedUtf8(bufId);
+                    fileName = ReadNullTerminatedUtf8(bufName);
+                    duration = ReadNullTerminatedUtf8(bufDur);
                     isVoice = voiceVal == 1;
-                    caption = sbCap.ToString();
+                    caption = ReadNullTerminatedUtf8(bufCap);
                     fileOffset = (int)fOffset;
                     fileLen = (int)fLen;
                     return true;
