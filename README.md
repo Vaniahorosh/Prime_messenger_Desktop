@@ -9,10 +9,6 @@
   </p>
   <p>
     <a href="https://vaniahorosh.github.io/Prime_messenger/?platform=android">📱 Версия для Android</a>
-    ·
-    <a href="https://github.com/Vaniahorosh/Prime_messenger_Desktop/releases/latest">📦 Последний релиз (v0.4 Desk)</a>
-    ·
-    <a href="PROTOCOL.md">📡 Спецификация протокола</a>
   </p>
 </div>
 
